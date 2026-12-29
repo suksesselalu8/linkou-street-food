@@ -1,0 +1,3363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="terracotta">
+  <title>林口老街 25 家必吃美食指南｜中正藝術商街・早市攤販・周邊名店圖鑑</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Geist+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Terracotta base surfaces */
+      --background: #f9f3eb;
+      --surface-container-low: #f3e9dc;
+      --surface-container: #ede0d0;
+      --surface-container-high: #e4d4c0;
+      --surface-card: #fcf8f2;
+
+      /* Ink */
+      --on-surface: #261b15;
+      --on-surface-variant: #57483f;
+
+      /* Borders & Rules */
+      --outline: #9e8a78;
+      --outline-variant: #dfd0be;
+      --border-terracotta: #c98a6b;
+      --border-emerald: #b5d6c9;
+
+      /* Accents */
+      --primary: #b84a24;
+      --primary-hover: #9c3b1a;
+      --on-primary: #ffffff;
+      --primary-container: #f7ebe0;
+      --on-primary-container: #7d2e12;
+      --secondary: #8f6524;
+      --tertiary: #1d6356;
+      --tertiary-container: #e1efe9;
+      --on-tertiary-container: #13473d;
+      --error: #b82929;
+      --on-error: #ffffff;
+
+      /* Semantic & Illustration Palette Tokens */
+      --positive: #1d6356;
+      --warning: #b5893e;
+      --focus: #b84a24;
+      --data-1: #b84a24;
+      --data-2: #1d6356;
+      --data-3: #b5893e;
+      --data-4: #8c3838;
+      --data-5: #5a4a78;
+      --data-context: #a39384;
+
+      /* Culinary & Architectural SVG tokens */
+      --art-wood: #6e472b;
+      --art-wood-light: #a67852;
+      --art-brick: #a84e32;
+      --art-cream: #faf4ea;
+      --art-gold: #d9a441;
+      --art-broth: #d89b48;
+      --art-crispy: #d6852c;
+      --art-crust: #c46a27;
+      --art-herb: #3e7a47;
+      --art-matcha: #5f8745;
+      --art-redbean: #6e2d2d;
+      --art-chocolate: #4a2c22;
+      --art-ice: #e8f3f1;
+      --art-sky: #dfe8e6;
+      --art-slate: #3b464b;
+      --art-lantern: #c9382b;
+      --art-pork: #b85d43;
+
+      /* Typography */
+      --font-headline: 'Noto Serif TC', 'Cormorant Garamond', serif;
+      --font-body: 'Noto Sans TC', sans-serif;
+      --font-label: 'Noto Sans TC', 'Geist Mono', monospace;
+      --font-mono: 'Geist Mono', 'Noto Sans TC', monospace;
+
+      --display-size: clamp(1.85rem, 1.35rem + 1.8vw, 2.65rem);
+      --headline-size: clamp(1.3rem, 1.1rem + 0.65vw, 1.65rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Radii & Effects */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.75rem;
+      --rounded-arch: 28px 28px 6px 6px;
+      --rounded-full: 9999px;
+      --soft-shadow: 0 4px 18px rgb(38 27 21 / 0.05);
+      --soft-shadow-raised: 0 10px 30px rgb(38 27 21 / 0.10);
+      --warm-hairline: 1px solid var(--outline-variant);
+      --brass-gradient: linear-gradient(90deg, #d8c3b0, #b5893e, #d8c3b0);
+      --map-grid-line: rgba(143, 101, 36, 0.10);
+      --modal-backdrop: rgba(38, 27, 21, 0.62);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    p { margin: 0; }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border: 1px solid var(--border-emerald);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      margin-bottom: var(--space-md);
+    }
+
+    .hero-title {
+      font-size: var(--display-size);
+      font-weight: 700;
+      line-height: 1.18;
+      margin-bottom: var(--space-md);
+    }
+    .hero-title em {
+      font-style: normal;
+      color: var(--primary);
+      border-bottom: 2px solid var(--border-terracotta);
+      padding-bottom: 2px;
+    }
+
+    .hero-lede {
+      max-width: 68ch;
+      color: var(--on-surface-variant);
+      font-size: var(--subhead-size);
+      line-height: 1.65;
+    }
+
+    .ornament-rule {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-block: var(--space-lg);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-align: center;
+    }
+    .ornament-rule::before,
+    .ornament-rule::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--brass-gradient);
+    }
+
+    /* Quick Jump Navigation Bar */
+    .quick-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+    }
+    .quick-nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+    .nav-pill:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .nav-pill.is-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--border-terracotta);
+    }
+
+    /* KPI Arch Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .arch-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-arch);
+      padding: var(--space-lg) var(--space-md) var(--space-md);
+      text-align: center;
+      box-shadow: var(--soft-shadow);
+    }
+    .arch-card.is-featured {
+      background: var(--primary-container);
+      border-color: var(--border-terracotta);
+    }
+    .arch-card-label {
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .arch-card-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.75rem, 1.4rem + 1vw, 2.35rem);
+      font-weight: 700;
+      color: var(--on-surface);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    .arch-card.is-featured .arch-card-value {
+      color: var(--primary);
+    }
+    .arch-card-note {
+      font-size: 0.8125rem;
+      color: var(--tertiary);
+      font-weight: 600;
+      margin-top: var(--space-xs);
+    }
+
+    /* Section Headers */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--warm-hairline);
+      padding-bottom: var(--space-sm);
+    }
+    .section-title {
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .section-desc {
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+      margin-top: var(--space-xs);
+    }
+
+    /* Interactive Map + Spotlight Split */
+    .map-section-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .map-panel {
+      background: var(--surface-card);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      box-shadow: var(--soft-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .zone-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .zone-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .zone-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .zone-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    #linkou-map {
+      width: 100%;
+      height: 460px;
+      min-height: 460px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background-color: var(--background);
+      background-image:
+        linear-gradient(var(--map-grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--map-grid-line) 1px, transparent 1px);
+      background-size: 36px 36px;
+      z-index: 1;
+    }
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      padding-top: var(--space-xs);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: var(--rounded-full);
+      display: inline-block;
+    }
+    .leaflet-container {
+      background: transparent;
+      font-family: var(--font-body);
+    }
+    .map-pin-label {
+      background: var(--surface-card);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--on-surface);
+      white-space: nowrap;
+      box-shadow: var(--soft-shadow);
+    }
+
+    /* Map Spotlight Card */
+    .spotlight-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-terracotta);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      box-shadow: var(--soft-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .spotlight-visuals {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .visual-box {
+      border: var(--warm-hairline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      background: var(--surface-container-low);
+      position: relative;
+    }
+    .visual-box svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .visual-caption {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      border-top: var(--warm-hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Operating Hours Radar */
+    .radar-panel {
+      background: var(--surface-container-low);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .radar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .time-slot-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .time-slot-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-card);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .time-slot-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .time-slot-btn.is-active {
+      background: var(--tertiary);
+      color: var(--on-primary);
+      border-color: var(--tertiary);
+    }
+    .hour-slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 240px;
+    }
+    .field-label {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .radar-slider {
+      width: 100%;
+      accent-color: var(--tertiary);
+      min-height: 44px;
+      cursor: pointer;
+    }
+    .radar-bars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .radar-item {
+      background: var(--surface-card);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      cursor: pointer;
+      text-align: left;
+      min-height: 44px;
+      transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .radar-item:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--soft-shadow);
+    }
+    .radar-item.is-open {
+      border-left: 4px solid var(--tertiary);
+    }
+    .radar-item.is-closed {
+      opacity: 0.56;
+      border-left: 4px solid var(--data-context);
+    }
+    .radar-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .radar-status-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--rounded-full);
+    }
+    .radar-status-badge.open {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+    .radar-status-badge.closed {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+    .radar-track {
+      height: 6px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      position: relative;
+      overflow: hidden;
+    }
+    .radar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: var(--rounded-full);
+      background: var(--tertiary);
+    }
+    .radar-item.is-closed .radar-fill {
+      background: var(--data-context);
+    }
+    .radar-hours-text {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Search & Filter Toolbar */
+    .filter-panel {
+      background: var(--surface-container-low);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .search-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .text-input, .select-input {
+      height: 46px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--surface-card);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .select-input {
+      padding-right: var(--space-xl);
+    }
+    .text-input:focus, .select-input:focus {
+      border-color: var(--primary);
+    }
+    .category-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .cat-tab {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-card);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .cat-tab:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .cat-tab.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .cat-count {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      opacity: 0.88;
+    }
+    .filter-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+    .chip-toggle-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .chip-toggle {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-card);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .chip-toggle.is-active {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border-color: var(--border-emerald);
+    }
+
+    /* 25 Shop Cards Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .shop-card {
+      background: var(--surface-card);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--soft-shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .shop-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--soft-shadow-raised);
+    }
+    .shop-card.is-in-pocket {
+      border-color: var(--border-terracotta);
+    }
+
+    /* Dual Photo / Visual Switcher inside every card */
+    .card-media {
+      background: var(--surface-container-low);
+      border-bottom: var(--warm-hairline);
+      position: relative;
+    }
+    .card-media-stage {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      display: block;
+    }
+    .card-media-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .media-switch-bar {
+      display: flex;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      border-top: var(--warm-hairline);
+      justify-content: space-between;
+      align-items: center;
+    }
+    .media-switch-btns {
+      display: flex;
+      gap: var(--space-xs);
+    }
+    .media-tab-btn {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: var(--rounded-full);
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+    }
+    .media-tab-btn.is-active {
+      background: var(--surface-card);
+      color: var(--primary);
+      border-color: var(--border-terracotta);
+    }
+    .card-index-tag {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--secondary);
+    }
+
+    .card-body {
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      flex: 1;
+    }
+    .card-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+    .badge-emerald {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border: 1px solid var(--border-emerald);
+      padding: 2px 10px;
+      border-radius: var(--rounded-full);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-brass {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--border-terracotta);
+      padding: 2px 10px;
+      border-radius: var(--rounded-full);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-zone {
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline-variant);
+      padding: 2px 10px;
+      border-radius: var(--rounded-full);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .shop-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .shop-meta-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+    .shop-dishes {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-container);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+    }
+    .shop-summary {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.6;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-actions {
+      margin-top: auto;
+      padding-top: var(--space-sm);
+      border-top: var(--warm-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-size: 0.875rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container);
+    }
+    .btn-emerald {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--on-surface-variant);
+      border-color: var(--outline-variant);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+    .btn-sm {
+      flex: 1;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.8125rem;
+    }
+
+    /* Pocket Walk & Eat List */
+    .pocket-panel {
+      background: var(--surface-container-low);
+      border: 1px solid var(--border-terracotta);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .pocket-progress-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+    .pocket-progress-fill {
+      height: 100%;
+      background: var(--tertiary);
+      border-radius: var(--rounded-full);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .pocket-empty {
+      background: var(--surface-card);
+      border: 1px dashed var(--outline);
+      border-radius: var(--rounded);
+      padding: var(--space-xl) var(--space-md);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .pocket-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .pocket-item {
+      background: var(--surface-card);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .pocket-item.is-visited {
+      border-left: 4px solid var(--tertiary);
+      background: var(--tertiary-container);
+    }
+    .pocket-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .pocket-note-input {
+      width: 100%;
+      min-height: 64px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      font-size: 0.8125rem;
+      resize: vertical;
+    }
+
+    /* Cultural Guide Section */
+    .culture-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .culture-card {
+      background: var(--surface-card);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--soft-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .culture-card h3 {
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+    .culture-card p {
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      line-height: 1.7;
+    }
+
+    /* Modal Detail View */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-backdrop);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      z-index: 1000;
+    }
+    .modal-overlay.is-open {
+      display: flex;
+    }
+    .modal-dialog {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-lg);
+      max-width: 820px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--soft-shadow-raised);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--warm-hairline);
+      padding-bottom: var(--space-sm);
+    }
+    .modal-dual-visuals {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .modal-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      background: var(--surface-container-low);
+      border: var(--warm-hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-size: 0.875rem;
+    }
+    .modal-info-item strong {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .modal-google-box {
+      background: var(--tertiary-container);
+      border: 1px solid var(--border-emerald);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Inline Toast Feedback */
+    .toast-banner {
+      position: fixed;
+      bottom: var(--space-lg);
+      right: var(--space-lg);
+      background: var(--on-surface);
+      color: var(--background);
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--rounded-full);
+      font-size: 0.875rem;
+      font-weight: 600;
+      box-shadow: var(--soft-shadow-raised);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+      z-index: 1200;
+    }
+    .toast-banner.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .footer-note {
+      border-top: var(--warm-hairline);
+      padding-top: var(--space-lg);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .map-section-grid { grid-template-columns: 1fr; }
+      .culture-grid { grid-template-columns: 1fr; }
+      .search-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-md); gap: var(--space-lg); }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .modal-dual-visuals { grid-template-columns: 1fr; }
+      .modal-info-grid { grid-template-columns: 1fr; }
+      #linkou-map { height: 340px; min-height: 340px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Hero Header -->
+    <header>
+      <div class="hero-kicker">
+        <i data-lucide="map-pin" aria-hidden="true"></i>
+        <span>新北林口區・中正藝術商街（林口舊街）＆周邊商圈美食地圖</span>
+      </div>
+      <h1 class="hero-title">林口老街 <em>25 家必吃美食</em> 全攻略圖鑑</h1>
+      <p class="hero-lede">
+        沿著歷史悠久的中正藝術商街（林口舊街）、林口公有零售市場、中山路至竹林山觀音寺周邊展開。本指南完整收錄 25 家在地人與美食部落客力推的傳統小吃、早市現做攤販、酥香炸物、冰品咖啡與伴手糕點，搭配街景門牌＋招牌料理雙圖鑑、營業時段雷達與可儲存的走吃口袋清單。
+      </p>
+      <div class="ornament-rule">五大主題分類 ◆ 店面街景與料理雙圖鑑 ◆ 營業時段不撲空雷達</div>
+
+      <!-- Quick Jump Navigation -->
+      <nav class="quick-nav" aria-label="頁面快速導覽">
+        <div class="quick-nav-links">
+          <button type="button" class="nav-pill" onclick="scrollToSection('sec-map')">
+            <i data-lucide="compass" aria-hidden="true"></i> 動線互動地圖
+          </button>
+          <button type="button" class="nav-pill" onclick="scrollToSection('sec-radar')">
+            <i data-lucide="clock" aria-hidden="true"></i> 營業時段雷達
+          </button>
+          <button type="button" class="nav-pill" onclick="scrollToSection('sec-directory')">
+            <i data-lucide="utensils" aria-hidden="true"></i> 25 家美食圖鑑
+          </button>
+          <button type="button" class="nav-pill is-highlight" onclick="scrollToSection('sec-pocket')">
+            <i data-lucide="bookmark-check" aria-hidden="true"></i> 我的走吃清單（<span id="nav-pocket-count">0</span> 家）
+          </button>
+          <button type="button" class="nav-pill" onclick="scrollToSection('sec-culture')">
+            <i data-lucide="book-open" aria-hidden="true"></i> 舊街文化秘訣
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- 4 KPI Arched Metric Cards -->
+    <section aria-label="指南收錄總覽">
+      <div class="kpi-grid">
+        <div class="arch-card is-featured">
+          <div class="arch-card-label">精選收錄店家</div>
+          <div class="arch-card-value">25 家</div>
+          <div class="arch-card-note">涵蓋 5 大在地飲食分類</div>
+        </div>
+        <div class="arch-card">
+          <div class="arch-card-label">門牌＋美食圖鑑</div>
+          <div class="arch-card-value">50 幅</div>
+          <div class="arch-card-note">每店附街景外觀與料理特寫</div>
+        </div>
+        <div class="arch-card">
+          <div class="arch-card-label">跨時段營業圈</div>
+          <div class="arch-card-value">06–23</div>
+          <div class="arch-card-note">早市包子攤至深夜藥膳湯</div>
+        </div>
+        <div class="arch-card">
+          <div class="arch-card-label">親民消費區間</div>
+          <div class="arch-card-value">$10–$350</div>
+          <div class="arch-card-note">銅板點心到親子海鮮涮涮鍋</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Interactive Corridor Map & Store Spotlight -->
+    <section id="sec-map" class="section-block">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">林口老街門牌動線互動地圖</h2>
+          <p class="section-desc">點選任一地標圓點，立即在右側預覽該店的門牌街景外觀、招牌餐點圖鑑與 Google 地圖定位座標</p>
+        </div>
+      </div>
+
+      <div class="map-section-grid">
+        <div class="map-panel">
+          <div class="map-toolbar">
+            <div class="zone-btn-group" role="group" aria-label="地圖區域縮放">
+              <button type="button" class="zone-btn is-active" onclick="focusMapZone('all', this)">全部 25 家</button>
+              <button type="button" class="zone-btn" onclick="focusMapZone('oldstreet', this)">中正老街核心</button>
+              <button type="button" class="zone-btn" onclick="focusMapZone('market', this)">林口早市＆中山路</button>
+              <button type="button" class="zone-btn" onclick="focusMapZone('outer', this)">竹林・文化周邊</button>
+            </div>
+          </div>
+          <div id="linkou-map" role="region" aria-label="林口老街美食相對位置動線圖"></div>
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-dot" style="background: var(--data-1);"></span>麵食湯頭</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--data-2);"></span>早市攤販</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--data-3);"></span>炸物鹹點</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--data-4);"></span>冰品甜食</span>
+            <span class="legend-item"><span class="legend-dot" style="background: var(--data-5);"></span>伴手糕點</span>
+          </div>
+        </div>
+
+        <!-- Spotlight Detail Preview beside Map -->
+        <aside class="spotlight-card" id="map-spotlight" aria-live="polite">
+          <!-- Populated dynamically by JS -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 2: Operating Hours Radar -->
+    <section id="sec-radar" class="section-block">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">營業時段雷達（避免撲空導覽）</h2>
+          <p class="section-desc">林口早市肉丸與老麵包子多在 12:00 前收攤，炸物與夜市則在午後登場；切換時段即時查看營業中店家</p>
+        </div>
+        <span class="badge-emerald" id="radar-open-summary">此時段營業中：計算中…</span>
+      </div>
+
+      <div class="radar-panel">
+        <div class="radar-controls">
+          <div class="time-slot-buttons" role="group" aria-label="常見造訪時段">
+            <button type="button" class="time-slot-btn" onclick="setRadarHour(8, this)">08:00 早市晨逛</button>
+            <button type="button" class="time-slot-btn is-active" onclick="setRadarHour(12, this)">12:00 午間正餐</button>
+            <button type="button" class="time-slot-btn" onclick="setRadarHour(15.5, this)">15:30 下午茶炸物</button>
+            <button type="button" class="time-slot-btn" onclick="setRadarHour(18.5, this)">18:30 黃昏晚餐</button>
+            <button type="button" class="time-slot-btn" onclick="setRadarHour(21, this)">21:00 夜間宵夜</button>
+          </div>
+          <div class="hour-slider-wrap">
+            <label for="radar-hour-slider" class="field-label">
+              <span>自訂造訪時間</span>
+              <span id="radar-hour-display">12:00</span>
+            </label>
+            <input type="range" id="radar-hour-slider" class="radar-slider" min="6" max="23" step="0.5" value="12" oninput="onRadarSliderInput(this.value)">
+          </div>
+        </div>
+
+        <div class="radar-bars-grid" id="radar-bars-grid"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: Search, Category Filters & 25 Store Cards -->
+    <section id="sec-directory" class="section-block">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">五大主題分類與 25 家美食圖鑑</h2>
+          <p class="section-desc">每張卡片皆可切換「街景店面圖鑑」與「招牌料理圖鑑」，並支援分類篩選、關鍵字搜尋與口袋清單收藏</p>
+        </div>
+      </div>
+
+      <div class="filter-panel">
+        <div class="search-row">
+          <div class="input-group">
+            <label for="shop-search-input" class="field-label">搜尋店名、招牌菜色、路段或特色</label>
+            <input type="search" id="shop-search-input" class="text-input" placeholder="例如：羊肉拉麵、赤肉羹、豆花、中正路、素食…" oninput="handleSearchInput(this.value)">
+          </div>
+          <div class="input-group">
+            <label for="shop-sort-select" class="field-label">排序方式</label>
+            <select id="shop-sort-select" class="select-input" onchange="handleSortChange(this.value)">
+              <option value="default">預設推薦動線（1–25）</option>
+              <option value="priceAsc">平均消費：由低到高</option>
+              <option value="openEarly">最早開門營業優先</option>
+              <option value="name">店名筆畫順序</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-secondary" onclick="resetAllFilters()">重設篩選</button>
+        </div>
+
+        <div class="category-tabs" id="category-tabs" role="tablist" aria-label="美食主題分類"></div>
+
+        <div class="filter-meta-row">
+          <div class="chip-toggle-group">
+            <button type="button" class="chip-toggle" id="toggle-veg-btn" onclick="toggleQuickFilter('veg')">
+              <i data-lucide="leaf" aria-hidden="true"></i> 素食可食
+            </button>
+            <button type="button" class="chip-toggle" id="toggle-budget-btn" onclick="toggleQuickFilter('budget')">
+              <i data-lucide="coins" aria-hidden="true"></i> 百元銅板美食
+            </button>
+            <button type="button" class="chip-toggle" id="toggle-pocket-btn" onclick="toggleQuickFilter('pocket')">
+              <i data-lucide="bookmark" aria-hidden="true"></i> 只看口袋清單
+            </button>
+          </div>
+          <div id="directory-result-count">目前顯示 25 / 25 家精選店家</div>
+        </div>
+      </div>
+
+      <div class="card-grid" id="shops-card-grid"></div>
+    </section>
+
+    <!-- Section 4: My Walk & Eat Pocket List -->
+    <section id="sec-pocket" class="section-block">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">我的林口老街走吃口袋清單</h2>
+          <p class="section-desc">自動依「中山路早市 → 林口路市場 → 中正藝術商街 → 竹林文化周邊」路線排序，可勾選已品嚐並撰寫筆記</p>
+        </div>
+        <div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary" onclick="exportPocketCsv()">
+            <i data-lucide="download" aria-hidden="true"></i> 匯出美食清單
+          </button>
+          <button type="button" class="btn btn-ghost" id="clear-pocket-btn" onclick="handleClearPocket(this)">清空清單</button>
+        </div>
+      </div>
+
+      <div class="pocket-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); flex-wrap: wrap;">
+          <strong id="pocket-progress-label">進度：尚未加入店家（可從上方圖鑑點擊「＋ 口袋清單」）</strong>
+          <span id="pocket-progress-percent" class="badge-emerald">0% 完成</span>
+        </div>
+        <div class="pocket-progress-bar" aria-hidden="true">
+          <div class="pocket-progress-fill" id="pocket-progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="pocket-container"></div>
+      </div>
+    </section>
+
+    <!-- Section 5: Cultural & Practical Local Tips -->
+    <section id="sec-culture" class="section-block">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">走進林口舊街的文化指南與不踩雷秘訣</h2>
+          <p class="section-desc">整理在地鄉親與資深食客的動線觀察，掌握老街稱謂由來、市場停車與老饕醬料暗號</p>
+        </div>
+      </div>
+
+      <div class="culture-grid">
+        <article class="culture-card">
+          <h3>「老街」還是「舊街」？百年中正商街身世</h3>
+          <p>
+            外地旅人習慣稱呼「林口老街」，在地鄉親則多親切地喊它「林口舊街」，而中正路牌樓上正式寫著「林口中正藝術商街」。這條約一公里長的聚落早年是林口與泰山兩地居民商業交流的核心，街頭街尾坐落東福宮與西福宮，沿途保留吊鐘造型路燈、菜市場與老牌小吃，沒有過度商業化的造鎮感，充滿真實的生活氣息。
+          </p>
+        </article>
+        <article class="culture-card">
+          <h3>早市、午後與週三夜市：分時段攻掠與停車</h3>
+          <p>
+            想吃「老麵包子、新東園紅燒肉、現炸雞腿、青玉丸」務必在上午 11 點前抵達林口路公有市場周邊；許多人氣肉丸攤僅在週二與週五現身，而「來來現做潤餅」則是每週三林口夜市限定！假日開車切忌直接駛入公有市場地下停車場以免塞在車陣中，建議停放在中山路「停五停車場」（每小時 $20）再步行 2 分鐘進入市場。
+          </p>
+        </article>
+        <article class="culture-card">
+          <h3>在地老饕的點餐暗號與必加靈魂醬料</h3>
+          <p>
+            吃「晴光小吃」一定要點滷豆腐配乾豬血，把乾豬血拌在滷肉飯上就是隱藏版豬血蓋飯；「老占元拉麵大王」清燉白蘿蔔湯頭記得加一匙自製辣油提鮮並善用續湯服務；「湘林食蔬」芋頭油飯必搭北港花生辣醬；而走進「林口路 10 號那間賣冰的咖啡店」時別被前面的菜市場攤販遮住視線，繞進攤後推門就是綿密韓國雪冰基地。
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      <div><strong>資料整理與來源說明：</strong>本指南內容彙整自「Mike's Report 麥可報告」林口老街市場實地食記、「27度公寓」新北林口舊街市場影片實測、「Winnie's Blog 網路食樂心生活」林口美食懶人包、「阿朱的日常」老占元拉麵大王紀錄、「Darren 蘋果樹旅遊玩樂誌」晴光小吃食記、「哪哪麻」林口老街社團鄉民推薦清單、「小品就是愛旅行」湘林食蔬紀錄、「檸檬冰的走走人生」鷗咖啡林口店評測、「巧皇藝術蛋糕坊餅舖」黃金餅沿革，以及維基百科林口區中正藝術商街條目。</div>
+      <div>地圖聲明：為符合地理視覺化規範，互動動線圖採用座標位置與步行街廓示意呈現，各店實際營業時間與售價以現場店家公告為準。</div>
+    </footer>
+  </div>
+
+  <!-- Shop Detail Modal -->
+  <div class="modal-overlay" id="shop-detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-shop-title" onclick="handleModalBackdropClick(event)">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <div class="card-badges" id="modal-badges" style="margin-bottom: var(--space-xs);"></div>
+          <h2 id="modal-shop-title" style="font-size: var(--headline-size);">店家名稱</h2>
+        </div>
+        <button type="button" class="btn btn-ghost" onclick="closeShopModal()" aria-label="關閉詳細視窗">
+          <i data-lucide="x" aria-hidden="true"></i> 關閉
+        </button>
+      </div>
+
+      <div class="modal-dual-visuals" id="modal-visuals"></div>
+
+      <div class="modal-info-grid" id="modal-info-grid"></div>
+
+      <div id="modal-description" style="font-size: 0.9375rem; line-height: 1.75; color: var(--on-surface);"></div>
+
+      <div class="modal-google-box" id="modal-google-box"></div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: flex-end; border-top: var(--warm-hairline); padding-top: var(--space-md);">
+        <button type="button" class="btn btn-secondary" id="modal-fly-btn">
+          <i data-lucide="map-pin" aria-hidden="true"></i> 在互動地圖定位
+        </button>
+        <button type="button" class="btn btn-primary" id="modal-pocket-btn">
+          <i data-lucide="bookmark-plus" aria-hidden="true"></i> 加入走吃口袋清單
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toast-banner" role="status" aria-live="polite"></div>
+  <script>
+    // =========================================================================
+    // 1. 25 Authentic Linkou Old Street & Nearby Food Spots Data
+    // =========================================================================
+    const CATEGORIES = [
+      { id: `all`, label: `全部美食`, color: `var(--primary)` },
+      { id: `麵食湯頭`, label: `麵食湯頭`, color: `var(--data-1)` },
+      { id: `早市攤販`, label: `早市攤販`, color: `var(--data-2)` },
+      { id: `炸物鹹點`, label: `炸物鹹點`, color: `var(--data-3)` },
+      { id: `冰品甜食`, label: `冰品甜食`, color: `var(--data-4)` },
+      { id: `伴手糕點`, label: `伴手糕點`, color: `var(--data-5)` }
+    ];
+
+    const SHOPS = [
+      {
+        id: 1,
+        routeOrder: 14,
+        name: `老占元拉麵大王`,
+        category: `麵食湯頭`,
+        zone: `林口舊街・竹林寺旁`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區林口路120號`,
+        addressShort: `林口路120號`,
+        phone: `02-2602-2859`,
+        hoursText: `10:00–15:00、15:30–19:30（週日、週一公休）`,
+        openStart: 10,
+        openEnd: 19.5,
+        priceText: `$30–$150`,
+        avgPrice: 120,
+        vegFriendly: false,
+        budgetFriendly: false,
+        signatures: [`清燉羊肉拉麵`, `清燉牛肉拉麵`, `台式泡菜`, `涼拌黑木耳`],
+        summary: `林口竹林山觀音寺旁無人不知的超人氣老店！主打半透明琥珀色白蘿蔔清燉湯頭，喝起來清甜毫無中藥味與羊腥羶味；羊肉軟嫩、拉麵勁道Q彈，內用還可免費續湯。建議必加一匙店家自製辣油提鮮，搭配酸甜爽脆的台式泡菜與涼拌黑木耳更對味。`,
+        tips: `不論平假日或離峰時段門口常排隊，建議避開正午尖峰，或提前致電訂購外帶自取。`,
+        lat: 25.0789,
+        lng: 121.3918,
+        facadeType: `oldstreet`,
+        dishType: `ramen`,
+        awningColor: `var(--art-brick)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-wood)`,
+        landmark: `竹林山觀音寺周邊`,
+        source: `阿朱的日常 / Winnie's Blog`
+      },
+      {
+        id: 2,
+        routeOrder: 10,
+        name: `晴光小吃`,
+        category: `麵食湯頭`,
+        zone: `中正藝術商街（林口老街）`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區中正路155號`,
+        addressShort: `中正路155號`,
+        phone: `02-2603-3161`,
+        hoursText: `11:00–22:00（下午無休）`,
+        openStart: 11,
+        openEnd: 22,
+        priceText: `$35–$90`,
+        avgPrice: 65,
+        vegFriendly: false,
+        budgetFriendly: true,
+        signatures: [`赤肉羹`, `魷魚羹`, `清爽滷肉飯`, `乾豬血`, `滷豆腐`],
+        summary: `自1984年起在中正路與中原街口飄香逾40年的林口老字號。招牌赤肉羹嚴選整塊醃製黑豬里肌肉條裹薄粉，有別於魚漿製法，咬下紮實滑嫩且肉味香濃；柴魚湯頭勾薄芡加上九層塔畫龍點睛。內行推薦必點孔洞吸滿滷汁的滷豆腐與軟嫩彈牙的乾豬血。`,
+        tips: `下午沒有休息時段！在地老饕常點小碗滷肉飯配乾豬血拌著吃，變成私房「豬血蓋飯」。`,
+        lat: 25.0777,
+        lng: 121.3905,
+        facadeType: `oldstreet`,
+        dishType: `thick_soup`,
+        awningColor: `var(--primary)`,
+        signBg: `var(--art-gold)`,
+        signInk: `var(--on-surface)`,
+        landmark: `中正路與中原街口`,
+        source: `Darren蘋果樹 / 哪哪麻 / Winnie's Blog`
+      },
+      {
+        id: 3,
+        routeOrder: 9,
+        name: `龍抄手涼麵`,
+        category: `麵食湯頭`,
+        zone: `中正藝術商街（林口老街）`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區中正路153號`,
+        addressShort: `中正路153號`,
+        phone: `現場畫單點餐`,
+        hoursText: `11:00–20:30（建議午晚時段前往）`,
+        openStart: 11,
+        openEnd: 20.5,
+        priceText: `$30–$85`,
+        avgPrice: 65,
+        vegFriendly: false,
+        budgetFriendly: true,
+        signatures: [`雞絲麻醬涼麵($65/$80)`, `紅油抄手`, `手工水餃(10粒$80)`, `味噌湯加蛋($40)`],
+        summary: `緊鄰晴光小吃旁的舊街人氣老店，許多林口人吃了十幾年的懷舊滋味！涼麵細薄不沾黏，拌入濃醇芝麻醬與特調甜辣醬，冰涼爽口超開胃；手工抄手與水餃外皮特別厚實Q彈、內餡飽滿，醬汁帶有獨特沙茶五味醬韻味，配一碗鹹甜順口的味噌蛋花湯最滿足。`,
+        tips: `夏日不想吃太熱時首選麻醬或麻辣涼麵，喜歡重辣者記得主動再加店家秘製辣油。`,
+        lat: 25.0776,
+        lng: 121.3904,
+        facadeType: `oldstreet`,
+        dishType: `cold_noodle`,
+        awningColor: `var(--tertiary)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--tertiary)`,
+        landmark: `晴光小吃緊鄰`,
+        source: `Mike's Report / 27度公寓 / 哪哪麻`
+      },
+      {
+        id: 4,
+        routeOrder: 22,
+        name: `巧皇黃金餅（巧皇藝術蛋糕坊）`,
+        category: `伴手糕點`,
+        zone: `仁愛路商圈（寶雅斜對面）`,
+        zoneGroup: `outer`,
+        address: `新北市林口區仁愛路二段14號`,
+        addressShort: `仁愛路二段14號`,
+        phone: `02-2603-5371`,
+        hoursText: `09:00–21:30`,
+        openStart: 9,
+        openEnd: 21.5,
+        priceText: `$50–$450（禮盒多規格）`,
+        avgPrice: 180,
+        vegFriendly: true,
+        budgetFriendly: false,
+        signatures: [`鎮店黃金餅`, `流心月餅`, `流心黃金A禮盒`, `蛋黃酥`],
+        summary: `1997年在林口落地生根的伴手禮名店。鎮店之寶「黃金餅」將豆沙、蓮蓉與鹹蛋黃細緻磨碎融合，加上奶油與鮮蛋烘焙，餅皮散發濃郁奶香，內餡絲滑入口即化、甜而不膩。另有升級版流心月餅與綜合「流心黃金A禮盒」（黃金餅4入＋流心餅4入），年節送禮首選。`,
+        tips: `黃金餅搭配熱茶享用最能襯出豆沙與蛋黃的奶香層次，店內亦可預訂卡通造型蛋糕。`,
+        lat: 25.0752,
+        lng: 121.3878,
+        facadeType: `cafe`,
+        dishType: `pastry`,
+        awningColor: `var(--art-gold)`,
+        signBg: `var(--art-wood)`,
+        signInk: `var(--art-gold)`,
+        landmark: `仁愛路寶雅斜對面`,
+        source: `巧皇藝術蛋糕坊 / Winnie's Blog`
+      },
+      {
+        id: 5,
+        routeOrder: 20,
+        name: `鷗咖啡 Au Caf'e（林口店）`,
+        category: `冰品甜食`,
+        zone: `竹林路靜謐巷弄`,
+        zoneGroup: `outer`,
+        address: `新北市林口區竹林路606巷2號`,
+        addressShort: `竹林路606巷2號`,
+        phone: `02-2601-9427`,
+        hoursText: `11:00–18:00（週一公休）`,
+        openStart: 11,
+        openEnd: 18,
+        priceText: `$90–$200（低消一杯飲品）`,
+        avgPrice: 140,
+        vegFriendly: true,
+        budgetFriendly: false,
+        signatures: [`經典可麗露($90)`, `法芙娜80%巧克力達克瓦滋($100)`, `招牌肉桂捲($120)`, `焦糖脆脆起司蛋糕($140)`, `可貴拿鐵($150)`],
+        summary: `藏身竹林路社區騎樓的質感寵物友善咖啡館！鵝黃暖燈氛圍慵懶愜意。「經典可麗露」外殼焦香酥脆、內裡宛如英式布丁般濕潤綿密；「法芙娜80%巧克力達克瓦滋」冰凍內餡入口如冰淇淋苦甜醇厚；核桃肉桂捲與耶加雪菲手沖咖啡同樣水準驚豔。`,
+        tips: `寵物可直接落地或上椅非常友善，內用限時120分鐘，店內亦販售單品濾掛咖啡與洛神花茶包。`,
+        lat: 25.0796,
+        lng: 121.3945,
+        facadeType: `cafe`,
+        dishType: `cafe_dessert`,
+        awningColor: `var(--art-slate)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-slate)`,
+        landmark: `竹林路社區靜謐巷內`,
+        source: `檸檬冰的走走人生`
+      },
+      {
+        id: 6,
+        routeOrder: 11,
+        name: `湘林食蔬健康素食`,
+        category: `早市攤販`,
+        zone: `中正藝術商街（早市旁）`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區中正路170號`,
+        addressShort: `中正路170號`,
+        phone: `02-2602-8589`,
+        hoursText: `06:00–14:00、17:00–19:00（週三晚公休）`,
+        openStart: 6,
+        openEnd: 19,
+        priceText: `$35–$120`,
+        avgPrice: 75,
+        vegFriendly: true,
+        budgetFriendly: true,
+        signatures: [`芋香油飯`, `藥膳臭豆腐`, `什錦羹湯餃`, `古早味滷竹筍`],
+        summary: `早上門口就是傳統菜市場的人氣蔬食餐廳，早上6點就開門！少見的「芋頭油飯」給料大方、每一口都咬得到鬆軟大塊芋頭；大鍋熬煮的「藥膳臭臭鍋／臭豆腐」有丸子、豆包吸飽清甜湯汁，什錦羹湯餃高麗菜水餃皮薄餡多，店內還貼心奉上熱養生茶自取。`,
+        tips: `醬料區藏著美味關鍵：共有甜辣醬、北港花生辣醬、辣油、辣椒醬四種，芋頭油飯搭北港花生辣醬絕配！`,
+        lat: 25.0779,
+        lng: 121.3908,
+        facadeType: `oldstreet`,
+        dishType: `oil_rice`,
+        awningColor: `var(--art-herb)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-herb)`,
+        landmark: `老街菜市場段`,
+        source: `小品就是愛旅行`
+      },
+      {
+        id: 7,
+        routeOrder: 24,
+        name: `蔡家排骨飯`,
+        category: `麵食湯頭`,
+        zone: `文化二路・信義路口`,
+        zoneGroup: `outer`,
+        address: `新北市林口區文化二路與信義路口附近`,
+        addressShort: `文化二路・信義路口`,
+        phone: `現場排隊點餐`,
+        hoursText: `11:00–14:00、17:00–20:00`,
+        openStart: 11,
+        openEnd: 20,
+        priceText: `$100–$140`,
+        avgPrice: 120,
+        vegFriendly: false,
+        budgetFriendly: false,
+        signatures: [`現炸酥香排骨飯`, `比臉大雞排飯`, `軟嫩雞腿飯`],
+        summary: `林口在地傳奇排隊便當店，連周邊上班族與工地都集體搶訂！主打現點現炸的酥香排骨、超過手掌「比臉大」脆皮雞排以及鮮嫩炸雞腿，肉塊厚實多汁且外酥內嫩，內用還可以免費無限暢飲例湯與飲料，份量飽足感十足。`,
+        tips: `用餐尖峰排隊人潮較長，外帶出餐速度其實很快，也可避開 12:00 最尖峰時段。`,
+        lat: 25.0744,
+        lng: 121.3785,
+        facadeType: `bento`,
+        dishType: `pork_chop`,
+        awningColor: `var(--art-crispy)`,
+        signBg: `var(--art-redbean)`,
+        signInk: `var(--art-cream)`,
+        landmark: `文化二路與信義路口`,
+        source: `Winnie's Blog / 阿朱的日常`
+      },
+      {
+        id: 8,
+        routeOrder: 6,
+        name: `牛頓香雞排（老街脆皮雞排）`,
+        category: `炸物鹹點`,
+        zone: `中正藝術商街（警局／屈臣氏對面）`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區中正路上（近警察局、屈臣氏對面）`,
+        addressShort: `中正路・屈臣氏對面`,
+        phone: `現場抽號點餐`,
+        hoursText: `15:00–22:30`,
+        openStart: 15,
+        openEnd: 22.5,
+        priceText: `$70–$95`,
+        avgPrice: 80,
+        vegFriendly: false,
+        budgetFriendly: true,
+        signatures: [`原味脆皮香雞排`, `火焰山酥皮辣味雞排`, `脆皮鹹酥雞`],
+        summary: `林口中正老街極具話題性的排隊雞排，不少食客稱之「拿號碼牌等叫號的黃金炸雞」。雞排最大特點是雞肉厚實多汁不乾柴，酥炸外皮金黃酥脆，辣味現炸起鍋香氣四溢，是林口人午後解饞或宵夜買氣超旺的國民炸物。`,
+        tips: `部分老街雞排店家不喜歡被近距離拍照宣傳，建議現場拿號碼牌靜候叫號、領取熱燙美味即可。`,
+        lat: 25.0772,
+        lng: 121.3895,
+        facadeType: `stand`,
+        dishType: `fried_chicken`,
+        awningColor: `var(--art-lantern)`,
+        signBg: `var(--art-gold)`,
+        signInk: `var(--on-surface)`,
+        landmark: `林口警分局・屈臣氏對面`,
+        source: `Winnie's Blog / Mike's Report / 哪哪麻`
+      },
+      {
+        id: 9,
+        routeOrder: 5,
+        name: `青年小吃店`,
+        category: `麵食湯頭`,
+        zone: `中正藝術商街（前段老店）`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區中正路76號`,
+        addressShort: `中正路76號`,
+        phone: `現場點餐`,
+        hoursText: `11:00–20:00`,
+        openStart: 11,
+        openEnd: 20,
+        priceText: `$35–$90`,
+        avgPrice: 65,
+        vegFriendly: false,
+        budgetFriendly: true,
+        signatures: [`鮮肉湯圓`, `古早味汕頭麵`, `自助冰品`, `現打果汁`],
+        summary: `坐落在林口中正路76號、保留傳統冰果室懷舊門面的老字號小館！除了經典的眷村麵點「汕頭麵」與皮Q肉餡鮮香的「鮮肉湯圓」外，店內還同時販售自助冰品與現打果汁，鹹食與冰果甜點一次滿足，承載著許多林口在地人的青春記憶。`,
+        tips: `逛老街若想吃一碗暖呼呼的鹹湯圓配汕頭麵，順道來杯現打木瓜牛奶或果汁最對味。`,
+        lat: 25.0766,
+        lng: 121.3886,
+        facadeType: `oldstreet`,
+        dishType: `tangyuan`,
+        awningColor: `var(--art-wood)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-brick)`,
+        landmark: `中正路前段`,
+        source: `Winnie's Blog / 哪哪麻`
+      },
+      {
+        id: 10,
+        routeOrder: 7,
+        name: `阿地桑豆花`,
+        category: `冰品甜食`,
+        zone: `中正藝術商街（林口老街）`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區中正路138號`,
+        addressShort: `中正路138號`,
+        phone: `現場點餐`,
+        hoursText: `11:30–21:30`,
+        openStart: 11.5,
+        openEnd: 21.5,
+        priceText: `$45–$65`,
+        avgPrice: 55,
+        vegFriendly: true,
+        budgetFriendly: true,
+        signatures: [`綜合豆花（任選3種料）`, `仙草粉粿豆花`, `豆漿豆花`, `傳統剉冰`],
+        summary: `中正路138號的傳統手工豆花老店，走進店內最有趣的就是整面用光泉牛奶紙盒排成的趣味裝飾牆！豆花維持傳統綿密細緻的質地，入口散發淡雅黃豆清香，可任選三種配料（滑嫩仙草、Q彈粉粿、綠豆或粉條等），無論冰涼或熱吃都療癒十足。`,
+        tips: `吃完龍抄手涼麵或炸雞排走過來只要幾步路，點碗豆漿豆花加粉粿非常清爽解膩。`,
+        lat: 25.0774,
+        lng: 121.3900,
+        facadeType: `oldstreet`,
+        dishType: `douhua`,
+        awningColor: `var(--art-wood-light)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-wood)`,
+        landmark: `中正路核心段`,
+        source: `Mike's Report / 哪哪麻`
+      },
+      {
+        id: 11,
+        routeOrder: 8,
+        name: `勝興碳烤缸爐餅`,
+        category: `伴手糕點`,
+        zone: `中正藝術商街（龍抄手對面）`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區中正路142號`,
+        addressShort: `中正路142號`,
+        phone: `現場購買`,
+        hoursText: `07:30–18:30（售完為止）`,
+        openStart: 7.5,
+        openEnd: 18.5,
+        priceText: `$25–$45`,
+        avgPrice: 35,
+        vegFriendly: true,
+        budgetFriendly: true,
+        signatures: [`碳烤缸爐蔥燒餅`, `黃金甜酥餅`, `芝麻鹹酥餅`],
+        summary: `位在龍抄手涼麵正對面的傳統中式酥餅專賣鋪！秉持古法缸爐貼壁碳烤工序，將酥餅烘烤出外層金黃香脆、咬開層次分明的迷人酥皮，伴隨白芝麻與炭火香氣，買幾個帶回家當隔天早餐或下午茶小點都很受鄰居喜愛。`,
+        tips: `出爐時間香氣最濃郁，建議趁微溫時先咬一口感受酥皮脆度，冷掉回烤也依然酥香。`,
+        lat: 25.0775,
+        lng: 121.3901,
+        facadeType: `oldstreet`,
+        dishType: `flatbread`,
+        awningColor: `var(--art-crust)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-wood)`,
+        landmark: `龍抄手涼麵正對面`,
+        source: `哪哪麻`
+      },
+      {
+        id: 12,
+        routeOrder: 2,
+        name: `新東園紅燒肉（公有零售市場）`,
+        category: `早市攤販`,
+        zone: `林口公有零售市場 1F`,
+        zoneGroup: `market`,
+        address: `新北市林口區林口路15號（公有零售市場1樓）`,
+        addressShort: `林口公有零售市場 1F`,
+        phone: `早市現場秤重`,
+        hoursText: `06:30–12:30`,
+        openStart: 6.5,
+        openEnd: 12.5,
+        priceText: `紅燒肉一台斤$300（可買半斤$150）`,
+        avgPrice: 150,
+        vegFriendly: false,
+        budgetFriendly: false,
+        signatures: [`脆皮古早味紅燒肉`, `現滷筍絲`, `豬腳與豬舌頭`, `新東園肉鬆包($40)`],
+        summary: `位於冷氣開放、擺設整齊乾淨的林口公有零售市場內！超多人大推的紅燒肉老攤，招牌寫著「吃過就回不去」，外層炸得酥脆、裡頭瘦肥相間肉香濃郁；旁邊還有滷得透亮的豬腳、豬舌頭與配飯神物筍絲，以及 $40 一包的新東園古早味肉鬆餅乾包。`,
+        tips: `這棟公有零售市場2樓是托育中心、3樓是圖書閱覽室，旁邊茄苳老樹下還有古色古香廁所，逛起來非常舒適！`,
+        lat: 25.0782,
+        lng: 121.3911,
+        facadeType: `market`,
+        dishType: `braised_pork`,
+        awningColor: `var(--art-lantern)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-lantern)`,
+        landmark: `林口公有零售市場內`,
+        source: `27度公寓`
+      },
+      {
+        id: 13,
+        routeOrder: 3,
+        name: `市場現炸雞腿（林口都市傳說）`,
+        category: `炸物鹹點`,
+        zone: `林口舊街菜市場`,
+        zoneGroup: `market`,
+        address: `新北市林口區林口路傳統菜市場攤區`,
+        addressShort: `林口路早市炸雞攤`,
+        phone: `早市現場排隊`,
+        hoursText: `07:00–12:30`,
+        openStart: 7,
+        openEnd: 12.5,
+        priceText: `棒腿$45・腿排1個$35（3個$100）`,
+        avgPrice: 45,
+        vegFriendly: false,
+        budgetFriendly: true,
+        signatures: [`現炸棒腿($45)`, `酥脆腿排(3個$100)`, `卡茲炸雞翅`],
+        summary: `被在地媽媽稱為「林口都市傳說」的市場排隊炸雞！不要被它樸實的外觀騙了，這家的外皮屬於「硬酥脆卡茲」路線，介於台式與美式炸雞之間，咬下去裡頭雞肉超級濕潤軟嫩，還帶著獨特甘甜醃料味，難怪早上攤前總是擠滿買菜人潮。`,
+        tips: `腿排 3 個只要 $100 超划算！剛炸好拿在手上熱呼呼吃最能感受卡茲外皮與肉汁。`,
+        lat: 25.0784,
+        lng: 121.3913,
+        facadeType: `market`,
+        dishType: `fried_chicken`,
+        awningColor: `var(--art-crispy)`,
+        signBg: `var(--art-gold)`,
+        signInk: `var(--on-surface)`,
+        landmark: `林口路市場中段`,
+        source: `27度公寓`
+      },
+      {
+        id: 14,
+        routeOrder: 4,
+        name: `市場青玉丸（手工芋頭／豬肉丸）`,
+        category: `早市攤販`,
+        zone: `林口舊街菜市場（週二、五常見）`,
+        zoneGroup: `market`,
+        address: `新北市林口區林口路傳統市場內`,
+        addressShort: `林口路早市丸子攤`,
+        phone: `早市現場秤重`,
+        hoursText: `07:00–12:00（部分豬肉丸攤主打週二、五）`,
+        openStart: 7,
+        openEnd: 12,
+        priceText: `台斤$240（可買$100–$150）`,
+        avgPrice: 120,
+        vegFriendly: false,
+        budgetFriendly: false,
+        signatures: [`現炸青玉丸（芋頭肉丸）`, `手工現擠豬肉貢丸`, `市場鴨血大腸・炒茄子`],
+        summary: `林口早市內現做現賣的人氣手工丸子！其中「青玉丸」外皮薄脆，咬開竟然包著滿滿實料的芋頭塊與鮮肉，芋頭香氣濃厚且帶微Q嚼勁；另一側手工現擠豬肉丸攤（多於週二、五出攤）可直接請阿姨秤 $150 帶回家煮湯煮麵或火鍋，鮮甜彈牙。`,
+        tips: `現場也可以只夾一顆青玉丸先試味道，市場內周邊還有滷鴨血大腸與現炒茄子等熟食配菜可一起買齊。`,
+        lat: 25.0785,
+        lng: 121.3914,
+        facadeType: `market`,
+        dishType: `meatballs`,
+        awningColor: `var(--art-herb)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-wood)`,
+        landmark: `林口路早市核心`,
+        source: `27度公寓 / Mike's Report`
+      },
+      {
+        id: 15,
+        routeOrder: 1,
+        name: `老麵包子（正宗手工老麵・中山路）`,
+        category: `早市攤販`,
+        zone: `中山路・停五停車場旁`,
+        zoneGroup: `market`,
+        address: `新北市林口區中山路（近停五停車場・林口舊街市場口）`,
+        addressShort: `中山路・市場入口`,
+        phone: `早市現場購買`,
+        hoursText: `06:00–11:30`,
+        openStart: 6,
+        openEnd: 11.5,
+        priceText: `包子$11・黑糖饅頭$10・鹹豆漿$35・蛋餅$35`,
+        avgPrice: 45,
+        vegFriendly: true,
+        budgetFriendly: true,
+        signatures: [`老麵鮮肉包($11)`, `紅豆／韭菜包($11)`, `鹹豆漿($35)`, `薄酥手工蛋餅`, `黑糖饅頭($10)`],
+        summary: `早起逛林口市場的第一站！正宗老麵發酵的包子每顆形狀自然不規則，外皮嚼勁十足越嚼越香；鮮肉包蔥肉多汁、紅豆包不甜膩，配一碗加辣油與大頭菜的鹹豆漿超暖胃。對面同價位小籠包攤的黑糖饅頭（$10）外實內鬆、薄酥如蔥油餅般的手工蛋餅更是被讚為本日第一名！`,
+        tips: `假日上午小籠包與蛋餅常大排長龍，建議 10:30 前停好「中山路停五停車場」後先來吃早點。`,
+        lat: 25.0791,
+        lng: 121.3892,
+        facadeType: `market`,
+        dishType: `buns`,
+        awningColor: `var(--art-wood)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--on-surface)`,
+        landmark: `近中山路停五停車場`,
+        source: `27度公寓 / Mike's Report`
+      },
+      {
+        id: 16,
+        routeOrder: 25,
+        name: `半邊圓香菇肉粥`,
+        category: `早市攤販`,
+        zone: `文化二路68巷（近三井周邊）`,
+        zoneGroup: `outer`,
+        address: `新北市林口區文化二路68巷巷子內`,
+        addressShort: `文化二路68巷`,
+        phone: `現場點餐`,
+        hoursText: `11:00–14:30、17:00–20:30`,
+        openStart: 11,
+        openEnd: 20.5,
+        priceText: `$35–$100`,
+        avgPrice: 70,
+        vegFriendly: false,
+        budgetFriendly: true,
+        signatures: [`古早味香菇肉粥`, `現炸紅燒肉`, `炸豆腐與小菜`],
+        summary: `藏身在文化二路 68 巷巷弄裡的在地口碑小店！米粒飽滿、湯頭融合香菇、油蔥與肉絲鮮甜的台式古早味香菇肉粥，一定要搭配一盤現炸酥香小菜（紅燒肉、炸豆腐等），逛林口商場周邊不想吃連鎖店時的絕佳台味慰藉。`,
+        tips: `就在文化二路 68 巷內，點一碗熱粥配上兩三樣炸物小菜就能吃得暖呼呼。`,
+        lat: 25.0736,
+        lng: 121.3758,
+        facadeType: `bento`,
+        dishType: `congee`,
+        awningColor: `var(--art-wood-light)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-wood)`,
+        landmark: `文化二路68巷內`,
+        source: `Winnie's Blog`
+      },
+      {
+        id: 17,
+        routeOrder: 15,
+        name: `老街甜不辣`,
+        category: `炸物鹹點`,
+        zone: `中正路・竹林路路口後方`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區中正路與竹林路路口後方`,
+        addressShort: `中正路・竹林路口後`,
+        phone: `現場點餐`,
+        hoursText: `11:30–20:30`,
+        openStart: 11.5,
+        openEnd: 20.5,
+        priceText: `$50–$95`,
+        avgPrice: 70,
+        vegFriendly: false,
+        budgetFriendly: true,
+        signatures: [`招牌甜不辣`, `現炸香雞排`, `Q皮肉圓`, `家常咖哩飯`],
+        summary: `在林口難得一見的傳統甜不辣專賣店！原先在中正路尾巴擺攤，後來搬至中正路與竹林路路口日式威廉後方。煮得軟Q入味的甜不辣片、米血、蘿蔔與油豆腐淋上特調味噌甜辣醬，吃完還能免費加高湯；店家現炸的香雞排、肉圓與咖哩飯也深受在地人喜愛。`,
+        tips: `位置在中正路與竹林路路口再往後走一點，下午茶時間來一份甜不辣加雞排超享受。`,
+        lat: 25.0781,
+        lng: 121.3919,
+        facadeType: `oldstreet`,
+        dishType: `tempura`,
+        awningColor: `var(--art-crust)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-brick)`,
+        landmark: `中正路竹林路交界後方`,
+        source: `Winnie's Blog`
+      },
+      {
+        id: 18,
+        routeOrder: 21,
+        name: `土爸爸行動廚房（土耳其捲餅）`,
+        category: `炸物鹹點`,
+        zone: `林口黃昏市場`,
+        zoneGroup: `outer`,
+        address: `新北市林口區林口黃昏市場內`,
+        addressShort: `林口黃昏市場`,
+        phone: `現場點餐外帶`,
+        hoursText: `15:30–19:30`,
+        openStart: 15.5,
+        openEnd: 19.5,
+        priceText: `$90–$160`,
+        avgPrice: 125,
+        vegFriendly: false,
+        budgetFriendly: false,
+        signatures: [`正統土耳其炭烤捲餅`, `現烤羊肉串`, `炭烤香料雞肉捲`],
+        summary: `隱身林口黃昏市場的超人氣異國餐車！正統土耳其烤肉風味，現場炭火直烤出香氣四溢的羊肉串與香料烤肉，搭配爽口生菜與特調優格醬汁捲進厚實薄餅裡，外帶回家依然風味十足，是林口傍晚買菜順手帶走的排隊異國美味。`,
+        tips: `黃昏市場開市時段人潮較多，現烤需要一點等候時間，建議先點餐再逛市場。`,
+        lat: 25.0759,
+        lng: 121.3852,
+        facadeType: `stand`,
+        dishType: `kebab`,
+        awningColor: `var(--art-brick)`,
+        signBg: `var(--art-slate)`,
+        signInk: `var(--art-gold)`,
+        landmark: `林口黃昏市場內`,
+        source: `阿朱的日常 / Darren蘋果樹`
+      },
+      {
+        id: 19,
+        routeOrder: 13,
+        name: `岡山羊肉`,
+        category: `麵食湯頭`,
+        zone: `近林口老街傳統市場`,
+        zoneGroup: `market`,
+        address: `新北市林口區近林口老街傳統市場周邊`,
+        addressShort: `老街傳統市場旁`,
+        phone: `現場點餐`,
+        hoursText: `11:00–21:00`,
+        openStart: 11,
+        openEnd: 21,
+        priceText: `$80–$150`,
+        avgPrice: 110,
+        vegFriendly: false,
+        budgetFriendly: false,
+        signatures: [`沙茶羊肉炒麵`, `當歸羊肉湯`, `羊肉燴飯`],
+        summary: `鄰近林口老街傳統市場的隱藏版美味熱炒小館！大火快炒出來的「羊肉炒麵」鑊氣十足，羊肉滑嫩不腥、麵條吸滿沙茶與空心菜鮮甜；再搭配一碗熱呼呼的「羊肉湯」，無論中午或晚餐來吃都相當飽足。`,
+        tips: `羊肉炒麵配羊肉湯是標準一套吃法，天氣轉涼時特別受林口居民歡迎。`,
+        lat: 25.0780,
+        lng: 121.3910,
+        facadeType: `bento`,
+        dishType: `lamb_noodle`,
+        awningColor: `var(--art-redbean)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-redbean)`,
+        landmark: `近傳統市場周邊`,
+        source: `Winnie's Blog`
+      },
+      {
+        id: 20,
+        routeOrder: 23,
+        name: `來來現做潤餅`,
+        category: `伴手糕點`,
+        zone: `林口夜市（週三限定）`,
+        zoneGroup: `outer`,
+        address: `新北市林口區林口夜市內（每週三開市）`,
+        addressShort: `林口週三夜市`,
+        phone: `夜市現場排隊`,
+        hoursText: `週三 17:30–22:30（每週三夜市限定）`,
+        openStart: 17.5,
+        openEnd: 22.5,
+        priceText: `銅板平民價（大份量高CP值）`,
+        avgPrice: 50,
+        vegFriendly: true,
+        budgetFriendly: true,
+        signatures: [`純手工現擦餅皮潤餅捲`, `現燙鮮甜青菜潤餅`],
+        summary: `每逢星期三林口夜市日才會現身的排隊傳奇銅板小吃！餅皮全由師傅現場純手工現擦製作，薄Q有彈性，包進滿滿剛燙好的清脆高麗菜、豆芽菜、紅燒肉／素料與香濃花生粉，一捲份量大又平價，逛夜市一定要排隊買上一捲！`,
+        tips: `注意：只有每週三林口夜市擺攤時才買得到，經過看到排隊人龍跟著排準沒錯。`,
+        lat: 25.0762,
+        lng: 121.3840,
+        facadeType: `stand`,
+        dishType: `runbing`,
+        awningColor: `var(--art-gold)`,
+        signBg: `var(--art-lantern)`,
+        signInk: `var(--art-cream)`,
+        landmark: `週三林口夜市必吃`,
+        source: `Winnie's Blog`
+      },
+      {
+        id: 21,
+        routeOrder: 19,
+        name: `林口高粱酒香腸（洗車場／大樹下）`,
+        category: `炸物鹹點`,
+        zone: `文化一路・竹林周邊巷弄`,
+        zoneGroup: `outer`,
+        address: `新北市林口區洗車場旁低調鐵皮屋（文化一路一帶）`,
+        addressShort: `洗車場旁低調鐵皮屋`,
+        phone: `下午現場購買`,
+        hoursText: `14:00–18:30（售完提早打烊）`,
+        openStart: 14,
+        openEnd: 18.5,
+        priceText: `$40–$90`,
+        avgPrice: 60,
+        vegFriendly: false,
+        budgetFriendly: true,
+        signatures: [`爆汁高粱酒烤香腸`, `炭烤大腸包小腸`, `手工糯米腸`],
+        summary: `藏在洗車場旁鐵皮屋、就連食尚玩家也推薦過的林口超低調下午茶！選用高粱酒醃製的香腸在炭火上烤到表皮微焦油亮，咬開瞬間爆汁且高粱酒香四溢，配一口手工糯米腸與生蒜片超涮嘴，許多內行人都是直接提整袋外帶回家。`,
+        tips: `屬於下午茶限定銅板小吃，太晚去很容易提前賣完，建議下午三、四點前往。`,
+        lat: 25.0750,
+        lng: 121.3832,
+        facadeType: `stand`,
+        dishType: `sausage`,
+        awningColor: `var(--art-wood)`,
+        signBg: `var(--art-lantern)`,
+        signInk: `var(--art-cream)`,
+        landmark: `洗車場旁・文化一路一帶`,
+        source: `Darren蘋果樹 / 阿朱的日常 / Winnie's Blog`
+      },
+      {
+        id: 22,
+        routeOrder: 18,
+        name: `二省道晟鴻羊肉`,
+        category: `麵食湯頭`,
+        zone: `往二省道・山路銜接段`,
+        zoneGroup: `outer`,
+        address: `新北市林口區銜接二省道方向`,
+        addressShort: `林口往二省道方向`,
+        phone: `現場點餐`,
+        hoursText: `16:00–23:30`,
+        openStart: 16,
+        openEnd: 23.5,
+        priceText: `$120–$380`,
+        avgPrice: 220,
+        vegFriendly: false,
+        budgetFriendly: false,
+        signatures: [`爆膏羊骨髓藥膳湯`, `肉量炸裂帶皮羊肉湯`, `頂級藥膳羊排`],
+        summary: `夜幕降臨後老饕專程驅車來進補的頂級藥膳羊肉湯！最大賣點就是吸得到滿滿濃郁骨髓的「爆膏羊骨髓」，搭配肉量滿到炸裂的大塊羊肉與溫潤甘甜的中藥藥膳湯底，喝上一碗全身立刻暖起來，是林口夜間聚餐進補的首選名店。`,
+        tips: `營業至深夜 23:30，晚上逛完老街想找熱騰騰宵夜湯品可以直奔這裡吸羊骨髓。`,
+        lat: 25.0732,
+        lng: 121.3948,
+        facadeType: `bento`,
+        dishType: `marrow_soup`,
+        awningColor: `var(--art-redbean)`,
+        signBg: `var(--art-wood)`,
+        signInk: `var(--art-gold)`,
+        landmark: `二省道方向老饕店`,
+        source: `阿朱的日常`
+      },
+      {
+        id: 23,
+        routeOrder: 12,
+        name: `那間賣冰的咖啡店 Blue`,
+        category: `冰品甜食`,
+        zone: `林口路菜市場攤販後方`,
+        zoneGroup: `market`,
+        address: `新北市林口區林口路10號`,
+        addressShort: `林口路10號`,
+        phone: `現場入座點餐`,
+        hoursText: `12:00–20:30`,
+        openStart: 12,
+        openEnd: 20.5,
+        priceText: `咖啡$100–$180・盤式雪冰$240–$300`,
+        avgPrice: 240,
+        vegFriendly: true,
+        budgetFriendly: false,
+        signatures: [`抹茶紅豆麻糬雪冰($300)`, `季節芒果雪冰`, `黑糖蓋奶($110)`, `黑糖咖啡`],
+        summary: `極度隱密的市場打卡名店！店址就在林口路 10 號，中午容易被市場攤販擋住視線，推開門卻別有洞天。最受歡迎的是質地如韓國雪花冰般綿密細緻的「盤式雪冰」，招牌抹茶紅豆麻糬雪冰放上香草冰淇淋、Q彈麻糬與烤香杏仁片，淋上煉乳奶香滿溢！`,
+        tips: `從市場攤位旁看門牌「林口路10號」即可找到，推薦吃完湘林食蔬或市場小吃後直接來這裡吹冷氣吃冰。`,
+        lat: 25.0778,
+        lng: 121.3910,
+        facadeType: `cafe`,
+        dishType: `snow_ice`,
+        awningColor: `var(--tertiary)`,
+        signBg: `var(--art-ice)`,
+        signInk: `var(--art-slate)`,
+        landmark: `隱身林口路市場攤後`,
+        source: `27度公寓 / 哪哪麻 / 小品就是愛旅行`
+      },
+      {
+        id: 24,
+        routeOrder: 16,
+        name: `頂湯涮涮鍋`,
+        category: `麵食湯頭`,
+        zone: `近林口老街・竹林山觀音寺`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區近林口老街與竹林山觀音寺`,
+        addressShort: `近老街・竹林山觀音寺`,
+        phone: `現場或訂位`,
+        hoursText: `11:30–22:00`,
+        openStart: 11.5,
+        openEnd: 22,
+        priceText: `$320–$680`,
+        avgPrice: 350,
+        vegFriendly: false,
+        budgetFriendly: false,
+        signatures: [`海龍王鍋`, `生魚片鍋`, `鮮甜昆布海鮮涮涮鍋`],
+        summary: `鄰近林口老街與竹林山觀音寺的親子友善火鍋名店！招牌「海龍王鍋」與「生魚片鍋」主打產地直送般的極致新鮮海產與清甜湯底，肉品表現也相當穩定；更難得的是二樓附設有兒童遊戲室，是林口少數能讓爸媽好好吃鍋、孩子開心放電的聚餐空間。`,
+        tips: `帶小朋友同遊林口老街與竹林山觀音寺時，中午或晚餐聚會非常推薦選這間。`,
+        lat: 25.0802,
+        lng: 121.3928,
+        facadeType: `bento`,
+        dishType: `hotpot`,
+        awningColor: `var(--art-slate)`,
+        signBg: `var(--art-cream)`,
+        signInk: `var(--art-brick)`,
+        landmark: `近竹林山觀音寺`,
+        source: `Winnie's Blog`
+      },
+      {
+        id: 25,
+        routeOrder: 17,
+        name: `林口電廠枝仔冰（台電冰棒）`,
+        category: `冰品甜食`,
+        zone: `竹林寺旁・台電新村福利社`,
+        zoneGroup: `oldstreet`,
+        address: `新北市林口區竹林山觀音寺附近台電新村福利社`,
+        addressShort: `竹林寺旁台電新村`,
+        phone: `福利社現場選購`,
+        hoursText: `每年夏季開賣 09:00–17:00`,
+        openStart: 9,
+        openEnd: 17,
+        priceText: `$12–$20 銅板價`,
+        avgPrice: 18,
+        vegFriendly: true,
+        budgetFriendly: true,
+        signatures: [`紅豆枝仔冰`, `綠豆古早味冰棒`, `花生枝仔冰`, `百香果／米糕冰棒`],
+        summary: `林口人夏季共同的清涼記憶！位在竹林山觀音寺附近台電新村內的福利社，遵循台電傳統配方製作，只需超親民銅板價就能享受真材實料的紅豆、綠豆、花生與古早味枝仔冰。每年夏季才限量開賣，消暑降火又無負擔。`,
+        tips: `到竹林山觀音寺參拜完後，非常適合順道走進台電新村多買幾支或整盒帶回家消暑！`,
+        lat: 25.0815,
+        lng: 121.3935,
+        facadeType: `temple_ice`,
+        dishType: `popsicle`,
+        awningColor: `var(--tertiary)`,
+        signBg: `var(--art-ice)`,
+        signInk: `var(--tertiary)`,
+        landmark: `竹林寺旁台電新村`,
+        source: `Winnie's Blog / Darren蘋果樹`
+      }
+    ];
+
+    // =========================================================================
+    // 2. State Management
+    // =========================================================================
+    let appState = {
+      activeCategory: `all`,
+      searchQuery: ``,
+      sortBy: `default`,
+      quickVeg: false,
+      quickBudget: false,
+      quickPocket: false,
+      selectedShopId: 1,
+      radarHour: 12,
+      cardViewMode: {}, // shopId -> 'storefront' | 'dish'
+      pocketIds: [],
+      visitedIds: [],
+      notes: {}
+    };
+
+    let mapInstance = null;
+    let mapMarkersLayer = null;
+    const markerById = {};
+
+    // =========================================================================
+    // 3. Bespoke SVG Storefront & Signature Dish Illustrators
+    // =========================================================================
+    function getCategoryColor(cat) {
+      const found = CATEGORIES.find(c => c.id === cat);
+      return found ? found.color : `var(--primary)`;
+    }
+
+    function renderStorefrontSVG(shop) {
+      const coordLabel = `${shop.lat.toFixed(4)}°N, ${shop.lng.toFixed(4)}°E`;
+      const sName = shop.name.split(`（`)[0];
+      let architecture = ``;
+
+      if (shop.facadeType === `oldstreet`) {
+        architecture = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--art-sky)"/>
+          <!-- Old street two-story brick facade -->
+          <rect x="20" y="22" width="280" height="178" fill="var(--surface-container-low)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <rect x="20" y="22" width="280" height="46" fill="var(--art-brick)" opacity="0.88"/>
+          <!-- Upper windows -->
+          <rect x="46" y="32" width="38" height="28" rx="2" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1.2"/>
+          <line x1="65" y1="32" x2="65" y2="60" stroke="var(--on-surface)" stroke-width="1"/>
+          <rect x="236" y="32" width="38" height="28" rx="2" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1.2"/>
+          <line x1="255" y1="32" x2="255" y2="60" stroke="var(--on-surface)" stroke-width="1"/>
+          <!-- Vertical Hanging Sign -->
+          <rect x="256" y="68" width="28" height="84" rx="3" fill="${shop.signBg}" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="270" y="110" text-anchor="middle" font-size="10" font-weight="700" fill="${shop.signInk}" style="writing-mode: vertical-rl;">${sName.slice(0, 6)}</text>
+          <!-- Awning -->
+          <path d="M16 74 L304 74 L310 100 L10 100 Z" fill="${shop.awningColor}" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <line x1="70" y1="74" x2="68" y2="100" stroke="var(--art-cream)" stroke-width="2" opacity="0.5"/>
+          <line x1="130" y1="74" x2="129" y2="100" stroke="var(--art-cream)" stroke-width="2" opacity="0.5"/>
+          <line x1="190" y1="74" x2="191" y2="100" stroke="var(--art-cream)" stroke-width="2" opacity="0.5"/>
+          <line x1="250" y1="74" x2="252" y2="100" stroke="var(--art-cream)" stroke-width="2" opacity="0.5"/>
+          <!-- Shop Signboard -->
+          <rect x="76" y="42" width="168" height="28" rx="4" fill="${shop.signBg}" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="160" y="61" text-anchor="middle" font-size="13" font-weight="700" fill="${shop.signInk}">${sName}</text>
+          <!-- Lanterns -->
+          <ellipse cx="42" cy="112" rx="9" ry="12" fill="var(--art-lantern)" stroke="var(--on-surface)" stroke-width="1"/>
+          <ellipse cx="228" cy="112" rx="9" ry="12" fill="var(--art-lantern)" stroke="var(--on-surface)" stroke-width="1"/>
+          <!-- Storefront counter / doorway -->
+          <rect x="52" y="106" width="194" height="94" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1.2"/>
+          <rect x="64" y="122" width="84" height="58" fill="var(--surface-container)" stroke="var(--art-wood)" stroke-width="1.5"/>
+          <rect x="160" y="116" width="74" height="84" fill="var(--art-wood-light)" opacity="0.35" stroke="var(--art-wood)" stroke-width="1.5"/>
+          <rect x="60" y="156" width="92" height="44" fill="var(--art-wood)"/>
+          <circle cx="106" cy="144" r="10" fill="var(--surface-card)" stroke="var(--on-surface)" stroke-width="1"/>
+        `;
+      } else if (shop.facadeType === `market`) {
+        architecture = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--surface-container)"/>
+          <!-- Market Roof Truss -->
+          <path d="M0 36 L160 8 L320 36 L320 56 L0 56 Z" fill="var(--art-slate)" opacity="0.88"/>
+          <line x1="20" y1="56" x2="20" y2="200" stroke="var(--art-slate)" stroke-width="4"/>
+          <line x1="300" y1="56" x2="300" y2="200" stroke="var(--art-slate)" stroke-width="4"/>
+          <!-- Market Pendant Bulbs -->
+          <line x1="90" y1="56" x2="90" y2="82" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <circle cx="90" cy="86" r="7" fill="var(--art-gold)" stroke="var(--on-surface)" stroke-width="1"/>
+          <line x1="230" y1="56" x2="230" y2="82" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <circle cx="230" cy="86" r="7" fill="var(--art-gold)" stroke="var(--on-surface)" stroke-width="1"/>
+          <!-- Stall Banner -->
+          <rect x="50" y="48" width="220" height="32" rx="4" fill="${shop.awningColor}" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="160" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="var(--art-cream)">${sName}</text>
+          <!-- Price Tags hanging -->
+          <rect x="58" y="90" width="44" height="20" rx="2" fill="var(--art-gold)" stroke="var(--on-surface)" stroke-width="1"/>
+          <text x="80" y="104" text-anchor="middle" font-size="9" font-weight="700" fill="var(--on-surface)">早市現做</text>
+          <rect x="218" y="90" width="44" height="20" rx="2" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1"/>
+          <text x="240" y="104" text-anchor="middle" font-size="9" font-weight="700" fill="var(--primary)">${shop.priceText.slice(0, 7)}</text>
+          <!-- Stainless Steel Market Counter & Display -->
+          <rect x="36" y="128" width="248" height="72" fill="var(--surface-container-high)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <rect x="52" y="114" width="66" height="24" rx="4" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1.2"/>
+          <rect x="128" y="114" width="66" height="24" rx="4" fill="var(--art-crispy)" opacity="0.85" stroke="var(--on-surface)" stroke-width="1.2"/>
+          <rect x="204" y="114" width="66" height="24" rx="4" fill="var(--art-pork)" opacity="0.85" stroke="var(--on-surface)" stroke-width="1.2"/>
+        `;
+      } else if (shop.facadeType === `cafe`) {
+        architecture = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--surface-container-low)"/>
+          <!-- Clean plaster wall -->
+          <rect x="24" y="20" width="272" height="180" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <!-- Signboard -->
+          <rect x="64" y="34" width="192" height="30" rx="15" fill="${shop.signBg}" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="160" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="${shop.signInk}">${sName}</text>
+          <!-- Wooden Glass Storefront -->
+          <rect x="44" y="78" width="136" height="122" fill="var(--art-ice)" stroke="var(--art-wood)" stroke-width="3"/>
+          <line x1="112" y1="78" x2="112" y2="200" stroke="var(--art-wood)" stroke-width="2"/>
+          <!-- Warm Interior Pendant Lamp -->
+          <line x1="80" y1="78" x2="80" y2="104" stroke="var(--on-surface)" stroke-width="1.2"/>
+          <path d="M68 104 L92 104 L86 94 L74 94 Z" fill="var(--art-gold)"/>
+          <line x1="144" y1="78" x2="144" y2="104" stroke="var(--on-surface)" stroke-width="1.2"/>
+          <path d="M132 104 L156 104 L150 94 L138 94 Z" fill="var(--art-gold)"/>
+          <!-- Wood Door -->
+          <rect x="194" y="78" width="76" height="122" fill="var(--art-wood-light)" stroke="var(--art-wood)" stroke-width="2.5"/>
+          <rect x="206" y="92" width="52" height="54" fill="var(--art-cream)" stroke="var(--art-wood)" stroke-width="1.5"/>
+          <circle cx="260" cy="144" r="3" fill="var(--art-gold)"/>
+          <!-- Potted Plants -->
+          <rect x="34" y="168" width="22" height="24" rx="2" fill="var(--art-brick)" stroke="var(--on-surface)" stroke-width="1"/>
+          <circle cx="45" cy="158" r="14" fill="var(--art-herb)"/>
+          <rect x="274" y="168" width="22" height="24" rx="2" fill="var(--art-brick)" stroke="var(--on-surface)" stroke-width="1"/>
+          <circle cx="285" cy="156" r="13" fill="var(--art-matcha)"/>
+        `;
+      } else if (shop.facadeType === `temple_ice`) {
+        architecture = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--art-sky)"/>
+          <!-- Retro Concrete Co-op Building -->
+          <rect x="30" y="30" width="260" height="170" fill="var(--art-ice)" stroke="var(--tertiary)" stroke-width="2"/>
+          <rect x="30" y="30" width="260" height="36" fill="var(--tertiary)"/>
+          <text x="160" y="53" text-anchor="middle" font-size="13" font-weight="700" fill="var(--art-cream)">${sName}</text>
+          <!-- Service Window -->
+          <rect x="58" y="84" width="124" height="72" fill="var(--art-cream)" stroke="var(--art-wood)" stroke-width="2.5"/>
+          <rect x="52" y="152" width="136" height="10" fill="var(--art-wood)"/>
+          <!-- Retro Popsicle Sign -->
+          <rect x="206" y="84" width="60" height="90" rx="6" fill="var(--art-cream)" stroke="var(--primary)" stroke-width="2"/>
+          <rect x="226" y="96" width="20" height="34" rx="8" fill="var(--art-lantern)"/>
+          <rect x="234" y="130" width="4" height="14" fill="var(--art-wood-light)"/>
+          <text x="236" y="162" text-anchor="middle" font-size="10" font-weight="700" fill="var(--primary)">枝仔冰</text>
+        `;
+      } else {
+        // stand or bento
+        architecture = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--surface-container-low)"/>
+          <!-- Canopy / Tree / Awning -->
+          <path d="M24 58 L296 58 L308 90 L12 90 Z" fill="${shop.awningColor}" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <rect x="64" y="28" width="192" height="28" rx="4" fill="${shop.signBg}" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <text x="160" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="${shop.signInk}">${sName}</text>
+          <!-- Food Cart / Kitchen Counter -->
+          <rect x="38" y="90" width="244" height="110" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <rect x="38" y="138" width="244" height="62" fill="var(--art-wood)" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <rect x="58" y="148" width="204" height="42" rx="3" fill="var(--art-wood-light)" opacity="0.45"/>
+          <text x="160" y="174" text-anchor="middle" font-size="11" font-weight="700" fill="var(--art-cream)">${shop.signatures[0]}</text>
+          <!-- Steam / Grill Glow -->
+          <circle cx="95" cy="122" r="14" fill="var(--art-gold)" opacity="0.5"/>
+          <circle cx="160" cy="120" r="16" fill="var(--art-crispy)" opacity="0.55"/>
+          <circle cx="225" cy="122" r="14" fill="var(--art-brick)" opacity="0.45"/>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${shop.name} 街景店面示意圖">
+          ${architecture}
+          <!-- Street Address Plaque (Google Maps Style) -->
+          <g>
+            <rect x="10" y="10" width="136" height="22" rx="11" fill="var(--on-surface)" opacity="0.88"/>
+            <text x="20" y="25" font-size="10" font-weight="700" fill="var(--art-cream)">街景門牌・${shop.addressShort}</text>
+          </g>
+          <!-- GPS Coordinate Pill -->
+          <g>
+            <rect x="174" y="172" width="138" height="20" rx="10" fill="var(--tertiary-container)" stroke="var(--border-emerald)" stroke-width="1"/>
+            <text x="243" y="185" text-anchor="middle" font-size="9" font-weight="700" fill="var(--on-tertiary-container)">📍 ${coordLabel}</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    function renderDishSVG(shop) {
+      let dishArt = ``;
+      const t = shop.dishType;
+
+      if (t === `ramen` || t === `lamb_noodle` || t === `marrow_soup`) {
+        const broth = t === `marrow_soup` ? `var(--art-redbean)` : `var(--art-broth)`;
+        dishArt = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--primary-container)"/>
+          <!-- Steam curls -->
+          <path d="M120 42 Q112 28 124 16" fill="none" stroke="var(--outline)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M160 36 Q152 22 164 10" fill="none" stroke="var(--outline)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M200 42 Q192 28 204 16" fill="none" stroke="var(--outline)" stroke-width="2" stroke-linecap="round"/>
+          <!-- Porcelain Bowl -->
+          <ellipse cx="160" cy="126" rx="92" ry="52" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="2"/>
+          <ellipse cx="160" cy="116" rx="84" ry="42" fill="${broth}" stroke="var(--on-surface)" stroke-width="1.5"/>
+          <!-- Noodles -->
+          <path d="M98 116 Q125 98 154 116 T214 114" fill="none" stroke="var(--art-gold)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M106 126 Q135 110 165 126 T218 122" fill="none" stroke="var(--art-gold)" stroke-width="4.5" stroke-linecap="round"/>
+          <!-- Meat & White Radish -->
+          <rect x="116" y="96" width="22" height="18" rx="3" fill="var(--art-cream)" stroke="var(--outline)" stroke-width="1"/>
+          <ellipse cx="176" cy="104" rx="22" ry="12" fill="var(--art-pork)" stroke="var(--on-surface)" stroke-width="1"/>
+          <ellipse cx="196" cy="116" rx="18" ry="10" fill="var(--art-wood-light)" stroke="var(--on-surface)" stroke-width="1"/>
+          <!-- Chili Oil & Scallions -->
+          <circle cx="145" cy="128" r="5" fill="var(--art-lantern)"/>
+          <circle cx="152" cy="104" r="4" fill="var(--art-herb)"/>
+          <circle cx="162" cy="100" r="4" fill="var(--art-herb)"/>
+          <!-- Chopsticks -->
+          <line x1="210" y1="54" x2="292" y2="148" stroke="var(--art-wood)" stroke-width="4" stroke-linecap="round"/>
+          <line x1="222" y1="48" x2="298" y2="136" stroke="var(--art-wood)" stroke-width="4" stroke-linecap="round"/>
+        `;
+      } else if (t === `thick_soup` || t === `congee` || t === `tangyuan`) {
+        dishArt = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--surface-container-low)"/>
+          <!-- Main Bowl -->
+          <ellipse cx="124" cy="120" rx="74" ry="44" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="2"/>
+          <ellipse cx="124" cy="112" rx="66" ry="34" fill="var(--art-broth)" opacity="0.82"/>
+          <!-- Pork strips / Tangyuan balls -->
+          <ellipse cx="102" cy="108" rx="14" ry="9" fill="var(--art-pork)" stroke="var(--on-surface)" stroke-width="1"/>
+          <ellipse cx="132" cy="102" rx="16" ry="9" fill="var(--art-pork)" stroke="var(--on-surface)" stroke-width="1"/>
+          <ellipse cx="144" cy="120" rx="14" ry="8" fill="var(--art-crispy)" stroke="var(--on-surface)" stroke-width="1"/>
+          <path d="M96 122 Q108 112 118 122" fill="var(--art-herb)"/>
+          <!-- Side Braised Rice / Small Dish -->
+          <ellipse cx="242" cy="136" rx="52" ry="32" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1.8"/>
+          <ellipse cx="242" cy="126" rx="44" ry="22" fill="var(--art-gold)" opacity="0.45"/>
+          <rect x="224" y="114" width="16" height="14" rx="2" fill="var(--art-redbean)"/>
+          <rect x="244" y="118" width="16" height="14" rx="2" fill="var(--art-wood)"/>
+        `;
+      } else if (t === `cold_noodle`) {
+        dishArt = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--tertiary-container)"/>
+          <!-- Plate of Cold Noodles -->
+          <ellipse cx="126" cy="118" rx="78" ry="48" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="2"/>
+          <path d="M74 114 Q126 78 178 114 Q126 146 74 114 Z" fill="var(--art-gold)" opacity="0.88"/>
+          <!-- Sesame Sauce Swirl & Cucumber -->
+          <path d="M98 110 Q126 96 152 114" fill="none" stroke="var(--art-wood)" stroke-width="6" stroke-linecap="round"/>
+          <rect x="92" y="96" width="28" height="5" rx="2" fill="var(--art-herb)"/>
+          <rect x="108" y="88" width="28" height="5" rx="2" fill="var(--art-herb)"/>
+          <!-- Miso Soup & Wontons Side Bowl -->
+          <circle cx="244" cy="122" r="44" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1.8"/>
+          <circle cx="244" cy="122" r="36" fill="var(--art-broth)" opacity="0.7"/>
+          <ellipse cx="234" cy="118" rx="12" ry="8" fill="var(--art-cream)" stroke="var(--art-lantern)" stroke-width="1.5"/>
+          <ellipse cx="254" cy="128" rx="12" ry="8" fill="var(--art-cream)" stroke="var(--art-lantern)" stroke-width="1.5"/>
+        `;
+      } else if (t === `pastry`) {
+        dishArt = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--primary-container)"/>
+          <!-- Serving Plate -->
+          <ellipse cx="160" cy="134" rx="112" ry="38" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1.8"/>
+          <!-- Whole Golden Pastry -->
+          <circle cx="116" cy="112" r="38" fill="var(--art-gold)" stroke="var(--art-crust)" stroke-width="2.5"/>
+          <circle cx="116" cy="112" r="24" fill="none" stroke="var(--art-crust)" stroke-width="1" stroke-dasharray="3 3"/>
+          <!-- Cut Half Showing Layers (Bean paste, Lotus, Salted Yolk) -->
+          <path d="M174 134 A42 42 0 0 1 258 134 Z" fill="var(--art-gold)" stroke="var(--art-crust)" stroke-width="2"/>
+          <path d="M184 134 A32 32 0 0 1 248 134 Z" fill="var(--art-redbean)"/>
+          <circle cx="216" cy="122" r="11" fill="var(--art-crispy)"/>
+        `;
+      } else if (t === `cafe_dessert` || t === `snow_ice` || t === `douhua` || t === `popsicle`) {
+        if (t === `popsicle`) {
+          dishArt = `
+            <rect x="0" y="0" width="320" height="200" fill="var(--art-ice)"/>
+            <g transform="translate(56, 36)">
+              <rect x="0" y="0" width="34" height="86" rx="10" fill="var(--art-redbean)" stroke="var(--on-surface)" stroke-width="1.5"/>
+              <rect x="13" y="86" width="8" height="36" rx="3" fill="var(--art-wood-light)"/>
+            </g>
+            <g transform="translate(112, 26)">
+              <rect x="0" y="0" width="34" height="86" rx="10" fill="var(--art-matcha)" stroke="var(--on-surface)" stroke-width="1.5"/>
+              <rect x="13" y="86" width="8" height="36" rx="3" fill="var(--art-wood-light)"/>
+            </g>
+            <g transform="translate(168, 36)">
+              <rect x="0" y="0" width="34" height="86" rx="10" fill="var(--art-gold)" stroke="var(--on-surface)" stroke-width="1.5"/>
+              <rect x="13" y="86" width="8" height="36" rx="3" fill="var(--art-wood-light)"/>
+            </g>
+            <g transform="translate(224, 28)">
+              <rect x="0" y="0" width="34" height="86" rx="10" fill="var(--art-wood-light)" stroke="var(--on-surface)" stroke-width="1.5"/>
+              <rect x="13" y="86" width="8" height="36" rx="3" fill="var(--art-wood)"/>
+            </g>
+          `;
+        } else if (t === `snow_ice`) {
+          dishArt = `
+            <rect x="0" y="0" width="320" height="200" fill="var(--tertiary-container)"/>
+            <ellipse cx="160" cy="148" rx="96" ry="26" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="2"/>
+            <!-- Matcha Snow Mountain -->
+            <path d="M88 144 Q160 32 232 144 Z" fill="var(--art-matcha)" stroke="var(--on-surface)" stroke-width="1.5"/>
+            <!-- Vanilla Ice Cream Scoop -->
+            <circle cx="160" cy="64" r="20" fill="var(--art-cream)" stroke="var(--outline)" stroke-width="1.5"/>
+            <!-- Red Beans & Mochi -->
+            <circle cx="122" cy="134" r="8" fill="var(--art-cream)" stroke="var(--outline)" stroke-width="1"/>
+            <circle cx="196" cy="134" r="8" fill="var(--art-cream)" stroke="var(--outline)" stroke-width="1"/>
+            <circle cx="144" cy="122" r="5" fill="var(--art-redbean)"/>
+            <circle cx="160" cy="128" r="5" fill="var(--art-redbean)"/>
+            <circle cx="176" cy="122" r="5" fill="var(--art-redbean)"/>
+          `;
+        } else if (t === `douhua`) {
+          dishArt = `
+            <rect x="0" y="0" width="320" height="200" fill="var(--tertiary-container)"/>
+            <!-- Traditional Douhua Ceramic Bowl -->
+            <ellipse cx="160" cy="128" rx="92" ry="48" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="2"/>
+            <ellipse cx="160" cy="118" rx="82" ry="38" fill="var(--art-broth)" opacity="0.65"/>
+            <!-- Silky Tofu Layers -->
+            <ellipse cx="148" cy="118" rx="46" ry="20" fill="var(--art-cream)" stroke="var(--outline)" stroke-width="1"/>
+            <!-- 3 Toppings: Grass Jelly, Taro/Egg, Tapioca Noodles -->
+            <rect x="166" y="96" width="18" height="14" rx="2" fill="var(--on-surface)"/>
+            <rect x="188" y="102" width="16" height="12" rx="2" fill="var(--on-surface)"/>
+            <circle cx="122" cy="112" r="8" fill="var(--art-gold)" stroke="var(--art-wood)" stroke-width="1"/>
+            <circle cx="138" cy="128" r="7" fill="var(--art-redbean)"/>
+            <path d="M156 128 Q174 118 190 128" fill="none" stroke="var(--art-crispy)" stroke-width="4" stroke-linecap="round"/>
+          `;
+        } else {
+          // cafe_dessert
+          dishArt = `
+            <rect x="0" y="0" width="320" height="200" fill="var(--surface-container-low)"/>
+            <!-- Wooden Serving Board -->
+            <rect x="34" y="106" width="252" height="58" rx="12" fill="var(--art-wood-light)" stroke="var(--art-wood)" stroke-width="2"/>
+            <!-- Canelé -->
+            <path d="M74 128 L82 82 L114 82 L122 128 Z" fill="var(--art-chocolate)" stroke="var(--on-surface)" stroke-width="1.5"/>
+            <!-- Cinnamon roll / Dacquoise -->
+            <circle cx="164" cy="112" r="24" fill="var(--art-crispy)" stroke="var(--art-wood)" stroke-width="1.8"/>
+            <path d="M150 112 A14 14 0 1 1 174 118" fill="none" stroke="var(--art-cream)" stroke-width="3"/>
+            <!-- Latte Art Cup -->
+            <circle cx="236" cy="108" r="26" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="1.8"/>
+            <circle cx="236" cy="108" r="20" fill="var(--art-wood)"/>
+            <path d="M236 96 C244 102 244 114 236 120 C228 114 228 102 236 96 Z" fill="var(--art-cream)"/>
+          `;
+        }
+      } else if (t === `buns`) {
+        dishArt = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--surface-container-low)"/>
+          <!-- Bamboo Steamer & Savory Soy Milk -->
+          <ellipse cx="114" cy="128" rx="72" ry="42" fill="var(--art-wood-light)" stroke="var(--art-wood)" stroke-width="2.5"/>
+          <ellipse cx="114" cy="118" rx="64" ry="34" fill="var(--art-cream)" stroke="var(--art-wood)" stroke-width="1.5"/>
+          <circle cx="94" cy="114" r="18" fill="var(--art-cream)" stroke="var(--outline)" stroke-width="1.2"/>
+          <circle cx="134" cy="114" r="18" fill="var(--art-wood-light)" stroke="var(--art-wood)" stroke-width="1.2"/>
+          <circle cx="114" cy="134" r="16" fill="var(--art-cream)" stroke="var(--outline)" stroke-width="1.2"/>
+          <!-- Soy Milk Bowl with Youtiao -->
+          <circle cx="238" cy="124" r="46" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="2"/>
+          <circle cx="238" cy="124" r="38" fill="var(--art-broth)" opacity="0.5"/>
+          <rect x="218" y="114" width="20" height="10" rx="4" fill="var(--art-crispy)" stroke="var(--art-crust)" stroke-width="1"/>
+          <rect x="242" y="122" width="18" height="10" rx="4" fill="var(--art-crispy)" stroke="var(--art-crust)" stroke-width="1"/>
+          <circle cx="236" cy="108" r="3.5" fill="var(--art-herb)"/>
+          <circle cx="246" cy="112" r="3" fill="var(--art-lantern)"/>
+        `;
+      } else if (t === `sausage`) {
+        dishArt = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--primary-container)"/>
+          <ellipse cx="160" cy="128" rx="106" ry="48" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="2"/>
+          <!-- Charcoal Sorghum Sausage & Sticky Rice Sausage -->
+          <path d="M88 106 Q158 84 226 106" fill="none" stroke="var(--art-redbean)" stroke-width="22" stroke-linecap="round"/>
+          <path d="M96 138 Q162 118 228 138" fill="none" stroke="var(--art-cream)" stroke-width="20" stroke-linecap="round"/>
+          <path d="M96 138 Q162 118 228 138" fill="none" stroke="var(--art-wood-light)" stroke-width="20" stroke-linecap="round" stroke-dasharray="10 12" opacity="0.45"/>
+          <!-- Garlic Cloves -->
+          <ellipse cx="94" cy="144" rx="8" ry="6" fill="var(--art-cream)" stroke="var(--outline)" stroke-width="1"/>
+          <ellipse cx="110" cy="148" rx="8" ry="6" fill="var(--art-cream)" stroke="var(--outline)" stroke-width="1"/>
+        `;
+      } else if (t === `hotpot`) {
+        dishArt = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--surface-container-low)"/>
+          <!-- Pot Handles & Rim -->
+          <rect x="52" y="114" width="24" height="12" rx="4" fill="var(--on-surface)"/>
+          <rect x="244" y="114" width="24" height="12" rx="4" fill="var(--on-surface)"/>
+          <circle cx="160" cy="120" r="82" fill="var(--on-surface)" stroke="var(--art-wood)" stroke-width="3"/>
+          <circle cx="160" cy="120" r="72" fill="var(--art-broth)"/>
+          <!-- Seafood & Greens -->
+          <path d="M114 106 Q132 82 152 104" fill="none" stroke="var(--art-lantern)" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="186" cy="108" r="18" fill="var(--art-pork)" stroke="var(--art-cream)" stroke-width="1.5"/>
+          <circle cx="142" cy="142" r="16" fill="var(--art-herb)"/>
+          <circle cx="182" cy="142" r="14" fill="var(--art-gold)"/>
+        `;
+      } else if (t === `kebab` || t === `runbing`) {
+        const wrapColor = t === `kebab` ? `var(--art-crispy)` : `var(--art-cream)`;
+        dishArt = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--tertiary-container)"/>
+          <ellipse cx="160" cy="134" rx="102" ry="42" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="2"/>
+          <!-- Rolled Wrap -->
+          <g transform="rotate(-14 160 116)">
+            <rect x="84" y="88" width="152" height="52" rx="22" fill="${wrapColor}" stroke="var(--art-wood)" stroke-width="2"/>
+            <line x1="126" y1="90" x2="112" y2="138" stroke="var(--art-crust)" stroke-width="1.5" opacity="0.55"/>
+            <line x1="168" y1="90" x2="154" y2="138" stroke="var(--art-crust)" stroke-width="1.5" opacity="0.55"/>
+            <!-- Filling Peeking Out -->
+            <circle cx="88" cy="112" r="12" fill="var(--art-herb)"/>
+            <circle cx="92" cy="122" r="10" fill="var(--art-pork)"/>
+          </g>
+        `;
+      } else if (t === `tempura` || t === `oil_rice` || t === `meatballs`) {
+        dishArt = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--primary-container)"/>
+          <ellipse cx="160" cy="126" rx="96" ry="48" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="2"/>
+          <ellipse cx="160" cy="118" rx="84" ry="38" fill="var(--art-broth)" opacity="0.72"/>
+          <circle cx="122" cy="114" r="18" fill="var(--art-pork)" stroke="var(--art-wood)" stroke-width="1.5"/>
+          <circle cx="162" cy="108" r="18" fill="var(--art-crispy)" stroke="var(--art-wood)" stroke-width="1.5"/>
+          <circle cx="196" cy="118" r="17" fill="var(--art-gold)" stroke="var(--art-wood)" stroke-width="1.5"/>
+          <rect x="136" y="124" width="44" height="16" rx="6" fill="var(--art-redbean)" opacity="0.88"/>
+        `;
+      } else {
+        // fried_chicken, pork_chop, braised_pork, flatbread
+        dishArt = `
+          <rect x="0" y="0" width="320" height="200" fill="var(--primary-container)"/>
+          <ellipse cx="160" cy="126" rx="104" ry="50" fill="var(--art-cream)" stroke="var(--on-surface)" stroke-width="2"/>
+          <!-- Main Golden/Savory Piece -->
+          <path d="M84 118 Q112 72 168 82 Q232 92 228 128 Q196 154 128 148 Q82 142 84 118 Z" fill="var(--art-crispy)" stroke="var(--art-crust)" stroke-width="2"/>
+          <path d="M110 108 Q154 96 196 116" fill="none" stroke="var(--art-gold)" stroke-width="4" stroke-linecap="round"/>
+          <!-- Garnishes -->
+          <circle cx="102" cy="126" r="10" fill="var(--art-herb)"/>
+          <circle cx="218" cy="106" r="9" fill="var(--art-lantern)"/>
+          <circle cx="204" cy="134" r="8" fill="var(--art-pork)"/>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${shop.name} 招牌美食圖鑑">
+          ${dishArt}
+          <g>
+            <rect x="10" y="10" width="150" height="22" rx="11" fill="var(--primary)" opacity="0.92"/>
+            <text x="20" y="25" font-size="10" font-weight="700" fill="var(--on-primary)">招牌料理・${shop.signatures[0].slice(0, 9)}</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 4. Leaflet Interactive Map (Pattern 8 Schematic Cartography)
+    // =========================================================================
+    function getCssToken(tokenName) {
+      return getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim();
+    }
+
+    function initMap() {
+      const mapEl = document.getElementById(`linkou-map`);
+      if (!mapEl || typeof L === `undefined`) return;
+
+      mapInstance = L.map(`linkou-map`, {
+        center: [25.0777, 121.3905],
+        zoom: 16,
+        scrollWheelZoom: false
+      });
+
+      const primaryCol = getCssToken(`--primary`);
+      const tertiaryCol = getCssToken(`--tertiary`);
+      const secondaryCol = getCssToken(`--secondary`);
+      const ringFillCol = getCssToken(`--surface-container`);
+      const inkCol = getCssToken(`--on-surface`);
+
+      // Walking Corridors (Zhongzheng Art Street & Linkou Market Loop)
+      const zhongzhengSpine = [
+        [25.0764, 121.3882],
+        [25.0772, 121.3895],
+        [25.0777, 121.3905],
+        [25.0781, 121.3919]
+      ];
+      const marketLoop = [
+        [25.0791, 121.3892],
+        [25.0785, 121.3914],
+        [25.0782, 121.3911],
+        [25.0777, 121.3905]
+      ];
+
+      L.polyline(zhongzhengSpine, {
+        color: primaryCol,
+        weight: 4,
+        opacity: 0.78,
+        dashArray: `8 6`
+      }).addTo(mapInstance).bindTooltip(`中正藝術商街（林口舊街核心步行軸線）`);
+
+      L.polyline(marketLoop, {
+        color: tertiaryCol,
+        weight: 3,
+        opacity: 0.78,
+        dashArray: `5 5`
+      }).addTo(mapInstance).bindTooltip(`林口早市＆中山路美食圈`);
+
+      // Distance rings for honest cartographic scale
+      L.circle([25.0777, 121.3905], {
+        radius: 250,
+        color: secondaryCol,
+        weight: 1,
+        dashArray: `4 4`,
+        fillColor: ringFillCol,
+        fillOpacity: 0.16
+      }).addTo(mapInstance);
+
+      mapMarkersLayer = L.layerGroup().addTo(mapInstance);
+
+      const catColorToken = {
+        '麵食湯頭': getCssToken(`--data-1`),
+        '早市攤販': getCssToken(`--data-2`),
+        '炸物鹹點': getCssToken(`--data-3`),
+        '冰品甜食': getCssToken(`--data-4`),
+        '伴手糕點': getCssToken(`--data-5`)
+      };
+
+      SHOPS.forEach(shop => {
+        const fill = catColorToken[shop.category] || primaryCol;
+        const marker = L.circleMarker([shop.lat, shop.lng], {
+          radius: 9,
+          color: inkCol,
+          weight: 2,
+          fillColor: fill,
+          fillOpacity: 0.95
+        });
+
+        marker.bindTooltip(`${shop.id}. ${shop.name}`, {
+          direction: `top`,
+          offset: [0, -8]
+        });
+
+        marker.on(`click`, () => {
+          selectShopSpotlight(shop.id);
+        });
+
+        marker.addTo(mapMarkersLayer);
+        markerById[shop.id] = marker;
+      });
+
+      mapInstance.invalidateSize();
+      if (typeof ResizeObserver !== `undefined`) {
+        const ro = new ResizeObserver(() => {
+          if (mapInstance) mapInstance.invalidateSize();
+        });
+        ro.observe(mapEl);
+      }
+    }
+
+    function focusMapZone(zone, btn) {
+      document.querySelectorAll(`.zone-btn`).forEach(b => b.classList.remove(`is-active`));
+      if (btn) btn.classList.add(`is-active`);
+      if (!mapInstance) return;
+
+      if (zone === `all`) {
+        mapInstance.flyTo([25.0773, 121.3878], 15, { duration: 0.6 });
+      } else if (zone === `oldstreet`) {
+        mapInstance.flyTo([25.0778, 121.3908], 17, { duration: 0.6 });
+      } else if (zone === `market`) {
+        mapInstance.flyTo([25.0785, 121.3906], 17, { duration: 0.6 });
+      } else if (zone === `outer`) {
+        mapInstance.flyTo([25.0755, 121.3845], 15, { duration: 0.6 });
+      }
+    }
+
+    function flyToShopOnMap(shopId) {
+      const shop = SHOPS.find(s => s.id === shopId);
+      if (!shop) return;
+      selectShopSpotlight(shopId);
+      scrollToSection(`sec-map`);
+      if (mapInstance) {
+        mapInstance.flyTo([shop.lat, shop.lng], 17, { duration: 0.65 });
+        const mk = markerById[shopId];
+        if (mk) mk.openTooltip();
+      }
+    }
+
+    function selectShopSpotlight(shopId) {
+      appState.selectedShopId = shopId;
+      const shop = SHOPS.find(s => s.id === shopId) || SHOPS[0];
+      const box = document.getElementById(`map-spotlight`);
+      if (!box) return;
+
+      const inPocket = appState.pocketIds.includes(shop.id);
+      box.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-sm);">
+          <div>
+            <div class="card-badges" style="margin-bottom: var(--space-xs);">
+              <span class="badge-emerald">${shop.category}</span>
+              <span class="badge-brass">${shop.priceText}</span>
+            </div>
+            <h3 style="font-size: 1.3rem;">${shop.id}. ${shop.name}</h3>
+          </div>
+          <span class="badge-zone">${shop.zone}</span>
+        </div>
+
+        <div class="spotlight-visuals">
+          <div class="visual-box">
+            ${renderStorefrontSVG(shop)}
+            <div class="visual-caption"><span>街景店面圖鑑</span><span>${shop.landmark}</span></div>
+          </div>
+          <div class="visual-box">
+            ${renderDishSVG(shop)}
+            <div class="visual-caption"><span>招牌餐點特寫</span><span>${shop.signatures[0]}</span></div>
+          </div>
+        </div>
+
+        <div class="shop-meta-lines">
+          <span><strong>門牌地址：</strong>${shop.address}</span>
+          <span><strong>營業時間：</strong>${shop.hoursText}</span>
+        </div>
+
+        <p style="font-size: 0.875rem; color: var(--on-surface-variant);">${shop.summary}</p>
+
+        <div style="display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: auto;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openShopModal(${shop.id})">
+            查看詳細檔案
+          </button>
+          <button type="button" class="btn ${inPocket ? `btn-emerald` : `btn-primary`} btn-sm" onclick="togglePocket(${shop.id})">
+            ${inPocket ? `✓ 已在口袋清單` : `＋ 加入走吃清單`}
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="copyAddressForMaps('${shop.address}')">
+            複製地址搜地圖
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. Operating Hours Radar
+    // =========================================================================
+    function formatHourText(h) {
+      const hh = Math.floor(h);
+      const mm = (h % 1) === 0.5 ? `30` : `00`;
+      return `${String(hh).padStart(2, `0`)}:${mm}`;
+    }
+
+    function setRadarHour(hourVal, btn) {
+      appState.radarHour = Number(hourVal);
+      const slider = document.getElementById(`radar-hour-slider`);
+      if (slider) slider.value = appState.radarHour;
+      document.querySelectorAll(`.time-slot-btn`).forEach(b => b.classList.remove(`is-active`));
+      if (btn) btn.classList.add(`is-active`);
+      renderRadar();
+    }
+
+    function onRadarSliderInput(val) {
+      appState.radarHour = Number(val);
+      document.querySelectorAll(`.time-slot-btn`).forEach(b => b.classList.remove(`is-active`));
+      renderRadar();
+    }
+
+    function renderRadar() {
+      const h = appState.radarHour;
+      const disp = document.getElementById(`radar-hour-display`);
+      if (disp) disp.textContent = formatHourText(h);
+
+      const grid = document.getElementById(`radar-bars-grid`);
+      if (!grid) return;
+
+      let openCount = 0;
+      const itemsHtml = SHOPS.map(shop => {
+        const isOpen = h >= shop.openStart && h <= shop.openEnd;
+        if (isOpen) openCount++;
+
+        const startPct = Math.max(0, ((shop.openStart - 6) / 18) * 100);
+        const endPct = Math.min(100, ((shop.openEnd - 6) / 18) * 100);
+        const widthPct = Math.max(8, endPct - startPct);
+
+        return `
+          <button type="button" class="radar-item ${isOpen ? `is-open` : `is-closed`}" onclick="openShopModal(${shop.id})">
+            <div class="radar-item-top">
+              <span>${shop.id}. ${shop.name.split(`（`)[0]}</span>
+              <span class="radar-status-badge ${isOpen ? `open` : `closed`}">${isOpen ? `營業中` : `休息`}</span>
+            </div>
+            <div class="radar-track">
+              <div class="radar-fill" style="left: ${startPct.toFixed(1)}%; width: ${widthPct.toFixed(1)}%;"></div>
+            </div>
+            <div class="radar-hours-text">${shop.hoursText}</div>
+          </button>
+        `;
+      }).join(``);
+
+      grid.innerHTML = itemsHtml;
+      const summary = document.getElementById(`radar-open-summary`);
+      if (summary) summary.textContent = `${formatHourText(h)} 營業中：${openCount} / ${SHOPS.length} 家`;
+    }
+
+    // =========================================================================
+    // 6. Category Tabs, Search & 25-Shop Card Grid
+    // =========================================================================
+    function renderCategoryTabs() {
+      const el = document.getElementById(`category-tabs`);
+      if (!el) return;
+
+      el.innerHTML = CATEGORIES.map(cat => {
+        const count = cat.id === `all`
+          ? SHOPS.length
+          : SHOPS.filter(s => s.category === cat.id).length;
+        const active = appState.activeCategory === cat.id;
+        return `
+          <button type="button" role="tab" aria-selected="${active}" class="cat-tab ${active ? `is-active` : ``}" onclick="setCategory('${cat.id}')">
+            <span>${cat.label}</span>
+            <span class="cat-count">(${count})</span>
+          </button>
+        `;
+      }).join(``);
+    }
+
+    function setCategory(catId) {
+      appState.activeCategory = catId;
+      renderCategoryTabs();
+      renderDirectory();
+      saveStateAsync();
+    }
+
+    function handleSearchInput(val) {
+      appState.searchQuery = val.trim().toLowerCase();
+      renderDirectory();
+    }
+
+    function handleSortChange(val) {
+      appState.sortBy = val;
+      renderDirectory();
+    }
+
+    function toggleQuickFilter(kind) {
+      if (kind === `veg`) appState.quickVeg = !appState.quickVeg;
+      if (kind === `budget`) appState.quickBudget = !appState.quickBudget;
+      if (kind === `pocket`) appState.quickPocket = !appState.quickPocket;
+
+      const vegBtn = document.getElementById(`toggle-veg-btn`);
+      const budBtn = document.getElementById(`toggle-budget-btn`);
+      const pocBtn = document.getElementById(`toggle-pocket-btn`);
+      if (vegBtn) vegBtn.classList.toggle(`is-active`, appState.quickVeg);
+      if (budBtn) budBtn.classList.toggle(`is-active`, appState.quickBudget);
+      if (pocBtn) pocBtn.classList.toggle(`is-active`, appState.quickPocket);
+
+      renderDirectory();
+    }
+
+    function resetAllFilters() {
+      appState.activeCategory = `all`;
+      appState.searchQuery = ``;
+      appState.sortBy = `default`;
+      appState.quickVeg = false;
+      appState.quickBudget = false;
+      appState.quickPocket = false;
+
+      const searchEl = document.getElementById(`shop-search-input`);
+      const sortEl = document.getElementById(`shop-sort-select`);
+      if (searchEl) searchEl.value = ``;
+      if (sortEl) sortEl.value = `default`;
+
+      document.querySelectorAll(`.chip-toggle`).forEach(c => c.classList.remove(`is-active`));
+      renderCategoryTabs();
+      renderDirectory();
+    }
+
+    function switchCardMedia(shopId, mode) {
+      appState.cardViewMode[shopId] = mode;
+      const stage = document.getElementById(`card-stage-${shopId}`);
+      const btnStore = document.getElementById(`tab-store-${shopId}`);
+      const btnDish = document.getElementById(`tab-dish-${shopId}`);
+      const shop = SHOPS.find(s => s.id === shopId);
+      if (!shop || !stage) return;
+
+      stage.innerHTML = mode === `dish` ? renderDishSVG(shop) : renderStorefrontSVG(shop);
+      if (btnStore) btnStore.classList.toggle(`is-active`, mode === `storefront`);
+      if (btnDish) btnDish.classList.toggle(`is-active`, mode === `dish`);
+    }
+
+    function renderDirectory() {
+      const grid = document.getElementById(`shops-card-grid`);
+      const countEl = document.getElementById(`directory-result-count`);
+      if (!grid) return;
+
+      let filtered = SHOPS.filter(shop => {
+        if (appState.activeCategory !== `all` && shop.category !== appState.activeCategory) return false;
+        if (appState.quickVeg && !shop.vegFriendly) return false;
+        if (appState.quickBudget && !shop.budgetFriendly) return false;
+        if (appState.quickPocket && !appState.pocketIds.includes(shop.id)) return false;
+
+        if (appState.searchQuery) {
+          const hay = [
+            shop.name,
+            shop.category,
+            shop.zone,
+            shop.address,
+            shop.summary,
+            shop.tips,
+            shop.signatures.join(` `)
+          ].join(` `).toLowerCase();
+          if (!hay.includes(appState.searchQuery)) return false;
+        }
+        return true;
+      });
+
+      if (appState.sortBy === `priceAsc`) {
+        filtered.sort((a, b) => a.avgPrice - b.avgPrice);
+      } else if (appState.sortBy === `openEarly`) {
+        filtered.sort((a, b) => a.openStart - b.openStart);
+      } else if (appState.sortBy === `name`) {
+        filtered.sort((a, b) => a.name.localeCompare(b.name, `zh-Hant-TW`));
+      } else {
+        filtered.sort((a, b) => a.id - b.id);
+      }
+
+      if (countEl) {
+        countEl.textContent = `目前顯示 ${filtered.length} / ${SHOPS.length} 家精選店家`;
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="pocket-empty" style="grid-column: 1 / -1;">
+            <strong>找不到符合條件的林口美食店家</strong>
+            <p style="color: var(--on-surface-variant);">請嘗試清除搜尋關鍵字或切換其他美食分類。</p>
+            <button type="button" class="btn btn-primary" onclick="resetAllFilters()">顯示全部 25 家美食</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(shop => {
+        const mode = appState.cardViewMode[shop.id] || `storefront`;
+        const inPocket = appState.pocketIds.includes(shop.id);
+        return `
+          <article class="shop-card ${inPocket ? `is-in-pocket` : ``}" id="shop-card-${shop.id}">
+            <div class="card-media">
+              <div class="card-media-stage" id="card-stage-${shop.id}">
+                ${mode === `dish` ? renderDishSVG(shop) : renderStorefrontSVG(shop)}
+              </div>
+              <div class="media-switch-bar">
+                <div class="media-switch-btns">
+                  <button type="button" id="tab-store-${shop.id}" class="media-tab-btn ${mode === `storefront` ? `is-active` : ``}" onclick="switchCardMedia(${shop.id}, 'storefront')">街景店面</button>
+                  <button type="button" id="tab-dish-${shop.id}" class="media-tab-btn ${mode === `dish` ? `is-active` : ``}" onclick="switchCardMedia(${shop.id}, 'dish')">招牌料理</button>
+                </div>
+                <span class="card-index-tag">#${String(shop.id).padStart(2, `0`)}</span>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="card-badges">
+                <span class="badge-emerald">${shop.category}</span>
+                <span class="badge-brass">${shop.priceText}</span>
+                ${shop.vegFriendly ? `<span class="badge-zone">素食友善</span>` : ``}
+              </div>
+
+              <h3 class="shop-title">${shop.name}</h3>
+
+              <div class="shop-meta-lines">
+                <span>📍 ${shop.address}</span>
+                <span>🕒 ${shop.hoursText}</span>
+              </div>
+
+              <div class="shop-dishes">必點：${shop.signatures.slice(0, 3).join(`・`)}</div>
+
+              <p class="shop-summary">${shop.summary}</p>
+
+              <div class="card-actions">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openShopModal(${shop.id})">詳細圖鑑</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="flyToShopOnMap(${shop.id})">地圖定位</button>
+                <button type="button" class="btn ${inPocket ? `btn-emerald` : `btn-primary`} btn-sm" onclick="togglePocket(${shop.id})">
+                  ${inPocket ? `✓ 已收藏` : `＋ 口袋清單`}
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join(``);
+    }
+
+    // =========================================================================
+    // 7. Shop Detail Modal
+    // =========================================================================
+    function openShopModal(shopId) {
+      const shop = SHOPS.find(s => s.id === shopId);
+      const modal = document.getElementById(`shop-detail-modal`);
+      if (!shop || !modal) return;
+
+      const titleEl = document.getElementById(`modal-shop-title`);
+      const badgesEl = document.getElementById(`modal-badges`);
+      const visualsEl = document.getElementById(`modal-visuals`);
+      const infoEl = document.getElementById(`modal-info-grid`);
+      const descEl = document.getElementById(`modal-description`);
+      const googleEl = document.getElementById(`modal-google-box`);
+      const flyBtn = document.getElementById(`modal-fly-btn`);
+      const pocBtn = document.getElementById(`modal-pocket-btn`);
+
+      if (titleEl) titleEl.textContent = `${shop.id}. ${shop.name}`;
+      if (badgesEl) {
+        badgesEl.innerHTML = `
+          <span class="badge-emerald">${shop.category}</span>
+          <span class="badge-brass">${shop.priceText}</span>
+          <span class="badge-zone">${shop.zone}</span>
+        `;
+      }
+      if (visualsEl) {
+        visualsEl.innerHTML = `
+          <div class="visual-box">
+            ${renderStorefrontSVG(shop)}
+            <div class="visual-caption"><span>Google 地圖門牌街景示意</span><span>${shop.addressShort}</span></div>
+          </div>
+          <div class="visual-box">
+            ${renderDishSVG(shop)}
+            <div class="visual-caption"><span>招牌美食特寫圖鑑</span><span>${shop.signatures[0]}</span></div>
+          </div>
+        `;
+      }
+      if (infoEl) {
+        infoEl.innerHTML = `
+          <div class="modal-info-item"><strong>門市地址</strong>${shop.address}</div>
+          <div class="modal-info-item"><strong>營業時間</strong>${shop.hoursText}</div>
+          <div class="modal-info-item"><strong>聯絡／點餐方式</strong>${shop.phone}</div>
+          <div class="modal-info-item"><strong>資料出處</strong>${shop.source}</div>
+        `;
+      }
+      if (descEl) {
+        descEl.innerHTML = `
+          <p style="margin-bottom: var(--space-sm);"><strong>必吃餐點：</strong>${shop.signatures.join(`、 `)}</p>
+          <p style="margin-bottom: var(--space-sm);">${shop.summary}</p>
+          <p style="background: var(--primary-container); padding: var(--space-sm) var(--space-md); border-radius: var(--rounded); border-left: 3px solid var(--primary);">
+            <strong>在地點餐秘訣：</strong>${shop.tips}
+          </p>
+        `;
+      }
+      if (googleEl) {
+        googleEl.innerHTML = `
+          <div>
+            <strong style="display: block; font-size: 0.875rem;">Google 地圖導航搜尋字串</strong>
+            <span style="font-family: var(--font-mono); font-size: 0.8125rem;">${shop.address}（${shop.name.split(`（`)[0]}）</span>
+          </div>
+          <button type="button" class="btn btn-emerald" onclick="copyAddressForMaps('${shop.address}')">複製地址貼上 Google 地圖</button>
+        `;
+      }
+      if (flyBtn) {
+        flyBtn.onclick = function() {
+          closeShopModal();
+          flyToShopOnMap(shop.id);
+        };
+      }
+      if (pocBtn) {
+        const inPocket = appState.pocketIds.includes(shop.id);
+        pocBtn.textContent = inPocket ? `✓ 已在口袋清單（點擊移除）` : `＋ 加入走吃口袋清單`;
+        pocBtn.onclick = function() {
+          togglePocket(shop.id);
+          const nowIn = appState.pocketIds.includes(shop.id);
+          pocBtn.textContent = nowIn ? `✓ 已在口袋清單（點擊移除）` : `＋ 加入走吃口袋清單`;
+        };
+      }
+
+      modal.classList.add(`is-open`);
+      refreshLucideIcons();
+    }
+
+    function closeShopModal() {
+      const modal = document.getElementById(`shop-detail-modal`);
+      if (modal) modal.classList.remove(`is-open`);
+    }
+
+    function handleModalBackdropClick(evt) {
+      if (evt.target && evt.target.id === `shop-detail-modal`) {
+        closeShopModal();
+      }
+    }
+
+    // =========================================================================
+    // 8. Pocket Walk & Eat List + Persistence
+    // =========================================================================
+    function togglePocket(shopId) {
+      const idx = appState.pocketIds.indexOf(shopId);
+      const shop = SHOPS.find(s => s.id === shopId);
+      if (idx === -1) {
+        appState.pocketIds.push(shopId);
+        showToast(`已將「${shop ? shop.name.split(`（`)[0] : `店家`}」加入走吃清單`);
+      } else {
+        appState.pocketIds.splice(idx, 1);
+        appState.visitedIds = appState.visitedIds.filter(id => id !== shopId);
+        showToast(`已從走吃清單移除`);
+      }
+
+      renderDirectory();
+      renderPocketList();
+      if (appState.selectedShopId === shopId) selectShopSpotlight(shopId);
+      saveStateAsync();
+    }
+
+    function loadStarterRoute() {
+      appState.pocketIds = [15, 12, 2, 3, 1];
+      appState.visitedIds = [];
+      showToast(`已載入經典 5 家林口老街半日走吃路線！`);
+      renderDirectory();
+      renderPocketList();
+      selectShopSpotlight(appState.selectedShopId);
+      saveStateAsync();
+    }
+
+    function toggleVisited(shopId) {
+      const idx = appState.visitedIds.indexOf(shopId);
+      if (idx === -1) {
+        appState.visitedIds.push(shopId);
+      } else {
+        appState.visitedIds.splice(idx, 1);
+      }
+      renderPocketList();
+      saveStateAsync();
+    }
+
+    function updatePocketNote(shopId, text) {
+      appState.notes[String(shopId)] = text;
+      saveStateAsync();
+    }
+
+    function handleClearPocket(btn) {
+      if (appState.pocketIds.length === 0) {
+        showToast(`口袋清單目前已經是空的`);
+        return;
+      }
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `再點一次確認清空`;
+        setTimeout(() => {
+          if (btn) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `清空清單`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `清空清單`;
+      appState.pocketIds = [];
+      appState.visitedIds = [];
+      renderDirectory();
+      renderPocketList();
+      selectShopSpotlight(appState.selectedShopId);
+      saveStateAsync();
+      showToast(`已清空我的走吃口袋清單`);
+      refreshLucideIcons();
+    }
+
+    function renderPocketList() {
+      const container = document.getElementById(`pocket-container`);
+      const navCount = document.getElementById(`nav-pocket-count`);
+      const progLabel = document.getElementById(`pocket-progress-label`);
+      const progPct = document.getElementById(`pocket-progress-percent`);
+      const progFill = document.getElementById(`pocket-progress-fill`);
+
+      const total = appState.pocketIds.length;
+      const done = appState.visitedIds.filter(id => appState.pocketIds.includes(id)).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      if (navCount) navCount.textContent = String(total);
+      if (progPct) progPct.textContent = `${pct}% 完成`;
+      if (progFill) progFill.style.width = `${pct}%`;
+
+      if (!container) return;
+
+      if (total === 0) {
+        if (progLabel) progLabel.textContent = `尚未加入店家，可從圖鑑點擊「＋ 口袋清單」或載入推薦路線`;
+        container.innerHTML = `
+          <div class="pocket-empty">
+            <strong>我的林口走吃口袋清單目前是空的</strong>
+            <p style="color: var(--on-surface-variant); max-width: 52ch;">挑選你感興趣的林口美食加入清單，系統會自動按照「中山路早市 → 林口路市場 → 中正藝術商街 → 竹林文化周邊」排好順路動線。</p>
+            <button type="button" class="btn btn-primary" onclick="loadStarterRoute()">一鍵載入經典半日遊路線（5家）</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (progLabel) progLabel.textContent = `走吃攻略進度：已打卡 ${done} / ${total} 家`;
+
+      const sortedShops = appState.pocketIds
+        .map(id => SHOPS.find(s => s.id === id))
+        .filter(Boolean)
+        .sort((a, b) => a.routeOrder - b.routeOrder);
+
+      container.innerHTML = `
+        <div class="pocket-list">
+          ${sortedShops.map((shop, idx) => {
+            const visited = appState.visitedIds.includes(shop.id);
+            const noteVal = appState.notes[String(shop.id)] || ``;
+            return `
+              <div class="pocket-item ${visited ? `is-visited` : ``}">
+                <div class="pocket-item-head">
+                  <div>
+                    <span class="badge-zone" style="margin-bottom: 4px; display: inline-block;">第 ${idx + 1} 站・${shop.zone}</span>
+                    <h4 style="font-size: 1.05rem;">${shop.name}</h4>
+                    <div style="font-size: 0.75rem; color: var(--on-surface-variant);">${shop.address}｜${shop.hoursText}</div>
+                  </div>
+                  <button type="button" class="btn btn-ghost" style="min-height: 36px; padding: 4px 10px;" onclick="togglePocket(${shop.id})" aria-label="移除 ${shop.name}">移除</button>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm);">
+                  <label style="display: inline-flex; align-items: center; gap: var(--space-xs); font-size: 0.875rem; font-weight: 700; cursor: pointer;">
+                    <input type="checkbox" ${visited ? `checked` : ``} onchange="toggleVisited(${shop.id})" style="width: 18px; height: 18px; accent-color: var(--tertiary);">
+                    <span>${visited ? `已品嚐打卡！` : `標記為已品嚐`}</span>
+                  </label>
+                  <button type="button" class="btn btn-ghost" style="min-height: 36px; padding: 4px 10px; font-size: 0.75rem;" onclick="flyToShopOnMap(${shop.id})">地圖位置</button>
+                </div>
+
+                <div class="input-group">
+                  <label for="pocket-note-${shop.id}" style="font-size: 0.75rem; font-weight: 700; color: var(--on-surface-variant);">個人食記筆記</label>
+                  <textarea id="pocket-note-${shop.id}" class="pocket-note-input" placeholder="記下推薦口味、排隊時間或必加醬料…" oninput="updatePocketNote(${shop.id}, this.value)">${noteVal}</textarea>
+                </div>
+              </div>
+            `;
+          }).join(``)}
+        </div>
+      `;
+    }
+
+    function exportPocketCsv() {
+      const targetIds = appState.pocketIds.length > 0 ? appState.pocketIds : SHOPS.map(s => s.id);
+      const rows = [[`編號`, `店名`, `分類`, `區域`, `地址`, `營業時間`, `消費區間`, `招牌必點`, `是否已打卡`, `個人筆記`]];
+      targetIds.forEach(id => {
+        const s = SHOPS.find(item => item.id === id);
+        if (!s) return;
+        const done = appState.visitedIds.includes(id) ? `是` : `否`;
+        const note = (appState.notes[String(id)] || ``).replace(/"/g, `""`);
+        rows.push([
+          s.id,
+          `"${s.name}"`,
+          `"${s.category}"`,
+          `"${s.zone}"`,
+          `"${s.address}"`,
+          `"${s.hoursText}"`,
+          `"${s.priceText}"`,
+          `"${s.signatures.join(` / `)}"`,
+          done,
+          `"${note}"`
+        ]);
+      });
+
+      const csvContent = `\uFEFF` + rows.map(r => r.join(`,`)).join(`\n`);
+      const blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement(`a`);
+      link.href = url;
+      link.download = `linkou_old_street_food_guide.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast(`已匯出林口美食走吃清單（CSV）`);
+    }
+
+    // =========================================================================
+    // 9. Utilities, State Shim & Initialization
+    // =========================================================================
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: `smooth`, block: `start` });
+    }
+
+    function copyAddressForMaps(addr) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
+        navigator.clipboard.writeText(addr).then(() => {
+          showToast(`已複製地址「${addr}」，可貼至 Google 地圖導航`);
+        }).catch(() => {
+          showToast(`門牌地址：${addr}`);
+        });
+      } else {
+        showToast(`門牌地址：${addr}`);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById(`toast-banner`);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add(`is-visible`);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove(`is-visible`);
+      }, 2800);
+    }
+
+    function refreshLucideIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function saveStateAsync() {
+      try {
+        localStorage.setItem(`linkou_food_guide_state`, JSON.stringify({
+          activeCategory: appState.activeCategory,
+          pocketIds: appState.pocketIds,
+          visitedIds: appState.visitedIds,
+          notes: appState.notes
+        }));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    async function initApp() {
+      try {
+        const raw = localStorage.getItem(`linkou_food_guide_state`);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (typeof saved.activeCategory === `string`) appState.activeCategory = saved.activeCategory;
+          if (Array.isArray(saved.pocketIds)) appState.pocketIds = saved.pocketIds;
+          if (Array.isArray(saved.visitedIds)) appState.visitedIds = saved.visitedIds;
+          if (saved.notes && typeof saved.notes === `object`) appState.notes = saved.notes;
+        }
+      } catch (e) {
+        // Proceed with default state
+      }
+
+      renderCategoryTabs();
+      renderDirectory();
+      renderRadar();
+      renderPocketList();
+      initMap();
+      selectShopSpotlight(appState.selectedShopId);
+      refreshLucideIcons();
+    }
+
+    document.addEventListener(`keydown`, e => {
+      if (e.key === `Escape`) closeShopModal();
+    });
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
